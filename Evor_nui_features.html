@@ -1,0 +1,2368 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Evor - シック＆モノクロ推し活マネジメント</title>
+  <!-- Google Fonts: Shippori Mincho & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Shippori+Mincho:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            mono: {
+              50: '#fafafa',
+              100: '#f4f4f5',
+              200: '#e4e4e7',
+              300: '#d4d4d8',
+              400: '#a1a1aa',
+              500: '#71717a',
+              600: '#52525b',
+              700: '#3f3f46',
+              800: '#27272a',
+              900: '#121215',
+              950: '#09090b',
+              black: '#000000',
+              white: '#ffffff',
+            }
+          },
+          fontFamily: {
+            serif: ['Shippori Mincho', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #000000;
+      color: #fafafa;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .serif-title {
+      font-family: 'Shippori Mincho', serif;
+    }
+    .border-mono-thin {
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .bg-glass {
+      background: rgba(18, 18, 21, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 1rem);
+    }
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-black text-mono-100 flex flex-col selection:bg-white selection:text-black pb-20 md:pb-0">
+
+  <!-- ================= 認証ゲート (未ログイン時表示) ================= -->
+  <div id="authGate" class="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center p-4 lg:p-6 overflow-y-auto">
+    <div class="max-w-sm w-full space-y-6 my-auto">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-full border border-mono-200 flex items-center justify-center font-serif text-2xl font-bold text-white bg-black mx-auto shadow-2xl">
+          E
+        </div>
+        <h1 class="serif-title font-semibold text-3xl tracking-[0.2em] text-white">Evor</h1>
+        <p class="text-[11px] text-mono-400 uppercase tracking-widest"></p>
+      </div>
+
+      <div class="bg-mono-900 border border-mono-thin rounded-2xl p-5 lg:p-6 space-y-5 shadow-2xl">
+        <div class="flex border-b border-mono-800">
+          <button id="tabAuthLogin" onclick="switchAuthTab('login')" class="flex-1 pb-2 text-center text-xs font-medium text-white border-b-2 border-white transition">ログイン</button>
+          <button id="tabAuthSignup" onclick="switchAuthTab('signup')" class="flex-1 pb-2 text-center text-xs font-medium text-mono-500 border-b-2 border-transparent transition">新規登録</button>
+        </div>
+
+        <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+          <div>
+            <label class="block text-[11px] text-mono-400 mb-1 tracking-wider">ユーザーID (メールアドレス)</label>
+            <input type="email" id="authEmail" required placeholder="user@example.com" class="w-full bg-black border border-mono-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-white transition">
+          </div>
+          <div>
+            <label class="block text-[11px] text-mono-400 mb-1 tracking-wider">パスワード</label>
+            <input type="password" id="authPassword" required placeholder="••••••••" class="w-full bg-black border border-mono-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-white transition">
+          </div>
+          <button type="submit" id="authSubmitBtn" class="w-full py-3 bg-white text-black hover:bg-mono-200 font-semibold text-xs rounded-xl transition active:scale-[0.98] shadow-lg">
+            ログインして始める
+          </button>
+        </form>
+      </div>
+
+      <p class="text-[10px] text-center text-mono-500 tracking-wider">このアプリはこのブラウザ内にデータを保存します。別端末との同期や本格的なアカウント認証には対応していません。</p>
+    </div>
+  </div>
+
+  <!-- ================= メインアプリ構造 ================= -->
+  <div id="mainApp" class="hidden min-h-screen flex flex-col">
+    <!-- PC/スマホ共通ヘッダー -->
+    <header class="sticky top-0 z-40 bg-glass border-b border-mono-thin px-4 lg:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full border border-mono-200 flex items-center justify-center font-serif text-sm font-bold text-white bg-black">
+          E
+        </div>
+        <div>
+          <h1 class="serif-title font-semibold text-base lg:text-lg tracking-widest text-white">Evor</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openGuideModal()" class="p-2 rounded-xl text-mono-300 hover:text-white border border-mono-800 hover:border-mono-600 transition" title="使い方">
+          <i data-lucide="help-circle" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openInitialModal()" class="p-2 rounded-xl text-mono-300 hover:text-white border border-mono-800 hover:border-mono-600 transition" title="設定＆アカウント">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+        <button onclick="logout()" class="px-3 py-1.5 rounded-xl text-xs border border-mono-700 hover:border-mono-400 transition text-mono-300 flex items-center gap-1.5">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">ログアウト</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex flex-col md:flex-row">
+      <!-- PC用サイドナビゲーション -->
+      <nav class="hidden md:flex w-64 border-r border-mono-thin p-4 bg-mono-950 flex-col justify-between">
+        <div class="space-y-1">
+          <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item active flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-white bg-mono-800/60 font-medium w-full">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>ダッシュボード</span>
+          </button>
+          <button onclick="switchTab('goods')" id="nav-goods" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full">
+            <i data-lucide="package" class="w-4 h-4"></i>
+            <span>グッズ＆回収絵柄</span>
+          </button>
+          <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full">
+            <i data-lucide="calendar" class="w-4 h-4"></i>
+            <span>現場＆カレンダー</span>
+          </button>
+          <button onclick="switchTab('map')" id="nav-map" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+            <span>遠征＆Googleマップ</span>
+          </button>
+          <button onclick="switchTab('finance')" id="nav-finance" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span>推し家計簿＆貯金</span>
+          </button>
+          <button onclick="switchTab('journal')" id="nav-journal" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full">
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+            <span>日記＆アルバム</span>
+          </button>
+          <button onclick="switchTab('plush')" id="nav-plush" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full">
+            <i data-lucide="heart" class="w-4 h-4"></i>
+            <span>ぬい活ノート</span>
+          </button>
+          <button onclick="switchTab('design')" id="nav-design" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full">
+            <i data-lucide="palette" class="w-4 h-4"></i>
+            <span>うちわ・トレカ生成</span>
+          </button>
+        </div>
+
+        <div class="border-t border-mono-thin pt-4 mt-auto">
+          <div class="p-3.5 bg-mono-900 border border-mono-thin rounded-xl relative group">
+            <button onclick="openInitialModal()" class="absolute top-3 right-3 text-mono-400 hover:text-white transition" title="推しプロフィールを編集">
+              <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <p class="text-[9px] text-mono-500 uppercase tracking-widest font-mono">Current Target</p>
+            <h3 id="sidebarOshiName" class="serif-title text-base font-semibold text-white mt-0.5">〇〇</h3>
+            <p id="sidebarDaysCount" class="text-xs text-mono-300 mt-1">推して <span class="text-white font-mono font-bold">0</span> 日目</p>
+          </div>
+        </div>
+      </nav>
+
+      <!-- メインコンテンツエリア -->
+      <main class="flex-1 p-4 lg:p-8 max-w-7xl mx-auto w-full">
+
+        <!-- ================= 1. ダッシュボード ================= -->
+       
+          <section id="tab-dashboard" class="tab-content space-y-4 lg:space-y-6">
+  <!-- 推しプロフィールヘッダー -->
+  <div class="relative bg-mono-900 border border-mono-thin rounded-2xl p-5 lg:p-8 overflow-hidden shadow-xl">
+    <button 
+      type="button" 
+      onclick="openInitialModal()" 
+      class="absolute top-3 right-3 sm:top-4 sm:right-4 p-2.5 text-xs text-mono-400 hover:text-white underline transition-colors min-h-[44px] flex items-center"
+    >
+      リンクの登録・編集
+    </button>
+
+    <div class="relative z-10 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 mt-6 sm:mt-0">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-widest text-mono-400 border border-mono-700 px-2 py-0.5 rounded-md">
+          Oshi Profile
+        </span>
+        <h2 id="dashOshiName" class="serif-title text-2xl sm:text-3xl lg:text-4xl font-bold text-white mt-2 tracking-wide">
+          〇〇
+        </h2>
+        <p id="dashOshiMemo" class="text-mono-400 text-xs sm:text-sm mt-1">
+          「〇〇の笑顔が日々の活力」
+        </p>
+      </div>
+
+      <div class="text-left sm:text-right border-t sm:border-0 border-mono-800 pt-3 sm:pt-0 w-full sm:w-auto">
+        <span class="text-[11px] text-mono-400">
+          推し始めた日: <span id="dashStartDate" class="font-mono">2024-01-01</span>
+        </span>
+        <div class="serif-title text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-0.5">
+          <span id="dashDays">0</span>
+          <span class="text-xs font-sans font-normal text-mono-400">DAYS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公式サイト・ショップ・SNS・カスタムリンク -->
+  <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5">
+    <div class="flex justify-between items-center mb-3">
+      <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+        <i data-lucide="globe" class="w-4 h-4"></i> 公式サイト・SNS・カスタムリンク
+      </h3>
+      <button 
+        type="button" 
+        onclick="openInitialModal()" 
+        class="text-xs text-mono-400 hover:text-white underline py-2.5 px-3 -mr-3 transition-colors min-h-[44px] flex items-center"
+      >
+        リンクの登録・編集
+      </button>
+    </div>
+    
+    <div id="dynamicLinkContainer" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 sm:gap-3"></div>
+  </div>
+
+  <!-- イベント・貯金・グッズ概要カード -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
+    <!-- Next Event -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5">
+      <div class="flex justify-between items-center text-mono-400 mb-2">
+        <span class="text-[10px] uppercase tracking-widest font-mono">Next Event</span>
+        <i data-lucide="ticket" class="w-4 h-4"></i>
+      </div>
+      <h4 id="dashNextEventTitle" class="text-base font-semibold text-white truncate">参戦予定はありません</h4>
+      <p id="dashNextEventDate" class="text-xs text-mono-400 mt-0.5 font-mono">----/--/--</p>
+      <div class="mt-3 pt-2.5 border-t border-mono-800 flex justify-between items-baseline">
+        <span class="text-[11px] text-mono-400">カウントダウン</span>
+        <span id="dashNextEventDays" class="font-mono text-lg font-bold text-white">-- 日</span>
+      </div>
+    </div>
+
+    <!-- Oshi Savings -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5">
+      <div class="flex justify-between items-center text-mono-400 mb-2">
+        <span class="text-[10px] uppercase tracking-widest font-mono">Oshi Savings</span>
+        <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+      </div>
+      <div class="flex justify-between items-baseline">
+        <span class="text-xl lg:text-2xl font-bold text-white font-mono" id="dashSavingsNow">¥0</span>
+        <span class="text-[10px] text-mono-400">目標: <span id="dashSavingsTarget" class="font-mono">¥100,000</span></span>
+      </div>
+      <div class="w-full bg-mono-800 rounded-full h-1.5 mt-2.5 overflow-hidden">
+        <div id="dashSavingsBar" class="bg-white h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+      <p class="text-[10px] text-mono-400 mt-1.5 text-right" id="dashSavingsPercent">達成率 0%</p>
+    </div>
+
+    <!-- Total Goods / Collection -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5">
+      <div class="flex justify-between items-center text-mono-400 mb-2">
+        <span class="text-[10px] uppercase tracking-widest font-mono">Total Goods / Collection</span>
+        <i data-lucide="layers" class="w-4 h-4"></i>
+      </div>
+      <span class="text-xl lg:text-2xl font-bold text-white font-mono" id="dashTotalGoodsCount">0 点</span>
+      <p class="text-[11px] text-mono-400 mt-0.5">総所持個数・トレカ合計</p>
+      <div class="mt-3 pt-2.5 border-t border-mono-800 flex justify-between items-center text-[11px] text-mono-400">
+        <span>チェキ・トレカ: <strong id="dashCardsTotalCount" class="text-white font-mono">0</strong> 枚</span>
+        <!-- ★押しやすく広げたテキストリンク -->
+        <button 
+          type="button" 
+          onclick="switchTab('goods')" 
+          class="text-white underline hover:text-mono-300 py-1 px-2 -mr-2 transition-colors flex items-center min-h-[32px]"
+        >
+          管理へ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 記念日・1日日記 -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+    <!-- 推しとの記念日 -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+          <i data-lucide="heart" class="w-4 h-4"></i> 推しとの記念日
+        </h3>
+        <!-- ★押しやすく広げたテキストリンク -->
+        <button 
+          type="button" 
+          onclick="openAnniversaryModal()" 
+          class="text-xs text-mono-400 hover:text-white underline py-2.5 px-3 -mr-3 transition-colors min-h-[44px] flex items-center"
+        >
+          + 記念日追加
+        </button>
+      </div>
+      <div id="dashAnniversaryList" class="space-y-2"></div>
+    </div>
+
+    <!-- 最新の1日日記 -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+          <i data-lucide="book-open" class="w-4 h-4"></i> 最新の1日日記
+        </h3>
+        <!-- ★押しやすく広げたテキストリンク -->
+        <button 
+          type="button" 
+          onclick="switchTab('journal')" 
+          class="text-xs text-mono-400 hover:text-white underline py-2.5 px-3 -mr-3 transition-colors min-h-[44px] flex items-center"
+        >
+          日記を書く
+        </button>
+      </div>
+      <div class="p-3.5 bg-black border border-mono-thin rounded-xl text-xs text-mono-200 leading-relaxed" id="dashTodayJournalPreview">
+        まだ日記が書き込まれていません。
+      </div>
+    </div>
+  </div>
+</section>
+        <!-- ================= 2. グッズ＆回収絵柄表 ================= -->
+        <section id="tab-goods" class="tab-content hidden space-y-4 lg:space-y-6">
+          <div class="flex flex-row justify-between items-center border-b border-mono-thin pb-3">
+            <div>
+              <h2 class="serif-title text-xl sm:text-2xl font-bold text-white">グッズ・トレカ・回収絵柄</h2>
+              <p class="text-[11px] text-mono-400 mt-0.5">個別・まとめ管理／回収絵柄ターゲット一覧／お取引整理</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openGoodsModal()" class="px-3.5 py-2 bg-mono-800 hover:bg-mono-700 text-mono-200 hover:text-white border border-mono-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> グッズ登録
+              </button>
+              <button onclick="openTargetBoardModal()" class="px-3.5 py-2 bg-white text-black hover:bg-mono-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 transition shadow-lg">
+                <i data-lucide="grid" class="w-4 h-4"></i> 回収絵柄登録
+              </button>
+            </div>
+          </div>
+
+          <!-- サブナビタブ (通常グッズ / 回収絵柄表) -->
+          <div class="flex border-b border-mono-800 gap-4 text-xs font-medium">
+            <button id="goodsSubTabItems" onclick="switchGoodsSubTab('items')" class="pb-2 text-white border-b-2 border-white transition">グッズ＆お取引</button>
+            <button id="goodsSubTabTarget" onclick="switchGoodsSubTab('target')" class="pb-2 text-mono-400 border-b-2 border-transparent transition flex items-center gap-1.5">
+              <span>回収絵柄表 (Target Grid)</span>
+              <span id="targetBoardBadge" class="bg-mono-800 text-[10px] px-1.5 py-0.5 rounded-md text-mono-300">0</span>
+            </button>
+          </div>
+
+          <!-- サブエリア1: 通常グッズ＆お取引 -->
+          <div id="goodsSubAreaItems" class="space-y-4">
+            <div id="batchControlBar" class="hidden bg-red-950/50 border border-red-900/60 rounded-2xl p-3.5 flex flex-wrap justify-between items-center gap-3 text-xs">
+              <label for="selectAllGoods" class="flex items-center gap-2 text-white font-medium cursor-pointer p-1.5 rounded-lg hover:bg-white/5 transition">
+                <input type="checkbox" id="selectAllGoods" onchange="toggleSelectAllGoods(this.checked)" class="w-5 h-5 accent-white rounded cursor-pointer">
+                <span class="text-xs">すべて選択</span>
+                <span id="selectedCountBadge" class="text-[11px] text-mono-300 ml-1">(0件選択中)</span>
+              </label>
+              <div class="flex items-center gap-2">
+                <button onclick="executeBatchDelete()" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-xl transition text-xs flex items-center gap-1.5 shadow-md">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i> 選択したアイテムを削除
+                </button>
+                <button onclick="toggleBatchSelectMode()" class="px-3.5 py-2 bg-mono-800 text-mono-300 hover:text-white rounded-xl transition text-xs">
+                  キャンセル
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="flex items-center gap-4">
+                <div>
+                  <span class="text-mono-400 text-[10px] block">総登録種類</span>
+                  <strong id="goodsTypeCount" class="text-white font-mono text-sm">0 種類</strong>
+                </div>
+                <div class="border-l border-mono-800 pl-4">
+                  <span class="text-mono-400 text-[10px] block">総所持数 (全アイテム)</span>
+                  <strong id="goodsTotalQty" class="text-white font-mono text-sm">0 個/枚</strong>
+                </div>
+                <div class="border-l border-mono-800 pl-4">
+                  <span class="text-mono-400 text-[10px] block">トレカ・チェキ合計</span>
+                  <strong id="goodsCardQty" class="text-white font-mono text-sm">0 枚</strong>
+                </div>
+              </div>
+              <button id="batchDeleteBtn" onclick="toggleBatchSelectMode()" class="px-3 py-1.5 bg-mono-800 text-mono-300 hover:text-white border border-mono-700 rounded-lg text-xs transition">
+                一括削除選択
+              </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
+              <div class="flex bg-mono-900 p-1 rounded-xl border border-mono-thin gap-1 overflow-x-auto">
+                <button id="filterBtnAll" onclick="setGoodsFilterTab('ALL')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-mono-800 transition shrink-0">すべて</button>
+                <button id="filterBtnCards" onclick="setGoodsFilterTab('CARDS')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-mono-400 hover:text-white transition shrink-0">チェキ・トレカ類</button>
+                <button id="filterBtnActive" onclick="setGoodsFilterTab('ACTIVE')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-mono-400 hover:text-white transition shrink-0">進行中のお取引</button>
+                <button id="filterBtnCompleted" onclick="setGoodsFilterTab('COMPLETED')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-mono-400 hover:text-white transition shrink-0">保管・完了済み</button>
+              </div>
+              <input type="text" id="goodsSearch" oninput="renderGoods()" placeholder="グッズ名・お相手ユーザー名で検索..." class="bg-mono-900 border border-mono-thin rounded-xl px-3.5 py-2 text-xs text-white placeholder-mono-500 focus:outline-none focus:border-white transition sm:w-64">
+            </div>
+
+            <div id="activeSection" class="space-y-3">
+              <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="arrow-right-left" class="w-4 h-4"></i> 進行中のお取引・未受取グッズ
+              </h3>
+              <div id="activeGoodsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+
+            <div id="completedSection" class="space-y-3 pt-4 border-t border-mono-thin">
+              <button onclick="toggleCompletedAccordion()" class="w-full flex justify-between items-center bg-mono-900 border border-mono-thin rounded-2xl p-4 text-left hover:border-mono-600 transition">
+                <div class="flex items-center gap-2.5">
+                  <i data-lucide="archive" class="w-4 h-4 text-mono-300"></i>
+                  <span class="serif-title text-sm font-semibold text-white">保管・コレクション完了済み</span>
+                  <span id="completedCountBadge" class="text-[10px] bg-mono-800 text-mono-300 px-2.5 py-0.5 rounded-full border border-mono-700 font-mono">0件</span>
+                </div>
+                <i id="accordionIcon" data-lucide="chevron-down" class="w-4 h-4 text-mono-400 transition-transform duration-300"></i>
+              </button>
+
+              <div id="completedGoodsContainer" class="hidden transition-all duration-300">
+                <div id="completedGoodsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- サブエリア2: 回収絵柄表 (Target Collection Board) -->
+          <div id="goodsSubAreaTarget" class="hidden space-y-4">
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div>
+                <h3 class="serif-title text-base font-semibold text-white">回収絵柄目標ボード</h3>
+                <p class="text-xs text-mono-400 mt-0.5">特定の缶バッジやアクリルキーホルダー、限定トレカ等の目標回収数をヴィジュアルで一撃管理</p>
+              </div>
+              <button onclick="openTargetBoardModal()" class="px-3.5 py-2 bg-white text-black text-xs font-semibold rounded-xl hover:bg-mono-200 transition shrink-0">
+                + 回収絵柄を追加
+              </button>
+            </div>
+
+            <div id="targetBoardGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
+          </div>
+        </section>
+
+        <!-- ================= 3. 現場・カレンダー＆チケット管理 ================= -->
+        <section id="tab-schedule" class="tab-content hidden space-y-4 lg:space-y-6">
+          <div class="flex justify-between items-center border-b border-mono-thin pb-3">
+            <div>
+              <h2 class="serif-title text-xl sm:text-2xl font-bold text-white">現場・スケジュール＆カレンダー</h2>
+              <p class="text-[11px] text-mono-400 mt-0.5">月間カレンダー表示／開場・開演時間／座席・発券状況の一括整理</p>
+            </div>
+            <button onclick="openScheduleModal()" class="px-3.5 py-2 bg-white text-black hover:bg-mono-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 transition shadow-lg">
+              <i data-lucide="plus" class="w-4 h-4"></i> 予定・現場を追加
+            </button>
+          </div>
+
+          <!-- 推し専用カレンダー -->
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-4">
+            <div class="flex justify-between items-center">
+              <h3 id="calendarMonthTitle" class="serif-title text-base font-bold text-white font-mono">2026年 10月</h3>
+              <div class="flex items-center gap-1">
+                <button onclick="changeCalendarMonth(-1)" class="p-1.5 border border-mono-700 rounded-lg text-mono-300 hover:text-white"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                <button onclick="changeCalendarMonth(0)" class="px-2.5 py-1 text-xs border border-mono-700 rounded-lg text-mono-300 hover:text-white">今月</button>
+                <button onclick="changeCalendarMonth(1)" class="p-1.5 border border-mono-700 rounded-lg text-mono-300 hover:text-white"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-7 text-center text-[10px] text-mono-400 font-mono py-1 border-b border-mono-800">
+              <span class="text-red-400">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="text-blue-400">土</span>
+            </div>
+            <div id="oshiCalendarGrid" class="grid grid-cols-7 gap-1"></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+            <div class="lg:col-span-2 space-y-3">
+              <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="list" class="w-4 h-4"></i> 登録済み現場・スケジュール一覧
+              </h3>
+              <div id="scheduleList" class="space-y-3"></div>
+            </div>
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3 h-fit">
+              <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="ticket" class="w-4 h-4"></i> チケット当落・発券サマリー
+              </h3>
+              <div id="ticketSummary" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 4. 遠征＆Googleマップ ================= -->
+        <section id="tab-map" class="tab-content hidden space-y-4 lg:space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-mono-thin pb-4 gap-3">
+            <div>
+              <h2 class="serif-title text-xl sm:text-2xl font-bold text-white flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5"></i> 遠征＆Googleマップ</h2>
+              <p class="text-xs text-mono-400 mt-1">会場・ホテル・カフェ・聖地などを登録して地図で確認</p>
+            </div>
+            <button onclick="openMapModal()" class="px-3.5 py-2 bg-white text-black hover:bg-mono-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 transition shadow-lg"><i data-lucide="plus" class="w-4 h-4"></i> スポット追加</button>
+          </div>
+          <div class="flex gap-1.5 bg-mono-900 p-1.5 rounded-xl border border-mono-thin overflow-x-auto text-xs">
+            <button onclick="filterMapCategory('ALL')" id="mapFilterALL" class="px-3 py-1.5 rounded-lg font-medium shrink-0 bg-white text-black">すべて</button>
+            <button onclick="filterMapCategory('ライブ会場')" id="mapFilterVenue" class="px-3 py-1.5 rounded-lg font-medium text-mono-400 shrink-0">ライブ会場</button>
+            <button onclick="filterMapCategory('予約済みホテル')" id="mapFilterHotel" class="px-3 py-1.5 rounded-lg font-medium text-mono-400 shrink-0">ホテル</button>
+            <button onclick="filterMapCategory('行きたいカフェ・食事')" id="mapFilterCafe" class="px-3 py-1.5 rounded-lg font-medium text-mono-400 shrink-0">カフェ・食事</button>
+            <button onclick="filterMapCategory('聖地・観光')" id="mapFilterHoly" class="px-3 py-1.5 rounded-lg font-medium text-mono-400 shrink-0">聖地巡礼</button>
+          </div>
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-3 space-y-2">
+            <div class="flex justify-between items-center px-1 text-xs text-mono-400"><span id="activeMapTitle" class="text-white">スポットを選択するとGoogleマップが表示されます</span></div>
+            <div id="googleMapIframeContainer" class="w-full h-64 sm:h-80 md:h-96 bg-black rounded-xl overflow-hidden flex items-center justify-center border border-mono-thin"><p class="text-xs text-mono-500 text-center p-6">下のスポット一覧から選択してください。</p></div>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between"><h3 class="serif-title text-sm font-semibold text-white">登録スポット・メモ一覧</h3><span id="spotCountLabel" class="text-xs text-mono-400 font-mono">0件</span></div>
+            <div id="placeListGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+        </section>
+
+        <!-- ================= 5. 推し家計簿 ＆ 推し貯金 ================= -->
+        <section id="tab-finance" class="tab-content hidden space-y-4 lg:space-y-6">
+          <div class="border-b border-mono-thin pb-3">
+            <h2 class="serif-title text-xl sm:text-2xl font-bold text-white">推し活家計簿 ＆ 推し貯金</h2>
+            <p class="text-[11px] text-mono-400 mt-0.5">カテゴリー別の支出ログ・今月の予算管理・我慢できた貯金記録</p>
+          </div>
+
+          <!-- 月間予算進捗バー -->
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2">
+              <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="pie-chart" class="w-4 h-4"></i> 今月の推し活予算・利用状況
+              </h3>
+              <div class="text-xs text-mono-300 font-mono">
+                今月の支出: <span id="monthlyExpenseText" class="text-white font-bold">¥0</span> / 予算: <span id="monthlyBudgetText" class="text-mono-400">¥50,000</span>
+              </div>
+            </div>
+            <div class="w-full bg-mono-800 rounded-full h-2 overflow-hidden">
+              <div id="monthlyBudgetBar" class="bg-white h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3.5">
+              <h3 class="serif-title text-sm lg:text-base font-semibold text-white flex items-center justify-between">
+                <span>推し貯金をつける</span>
+                <span id="savingsTotalHeader" class="font-mono text-xs font-normal text-mono-400">現在: ¥0</span>
+              </h3>
+              <form id="savingsForm" onsubmit="addSavings(event)" class="space-y-2.5">
+                <input type="text" id="savReason" placeholder="例: コンビニスイーツを我慢した" required class="w-full bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                <div class="flex gap-2">
+                  <input type="number" id="savAmount" placeholder="金額 (円)" required class="flex-1 bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                  <button type="submit" class="px-4 py-2 bg-white text-black hover:bg-mono-200 text-xs font-semibold rounded-xl shrink-0 transition">貯金</button>
+                </div>
+              </form>
+              <div class="pt-3 border-t border-mono-800">
+                <h4 class="text-[11px] font-semibold text-mono-400 mb-2">最近の貯金履歴</h4>
+                <div id="savingsHistory" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3.5">
+              <h3 class="serif-title text-sm lg:text-base font-semibold text-white flex items-center justify-between">
+                <span>推しPay (支出記録)</span>
+                <span id="expenseTotalHeader" class="font-mono text-xs font-normal text-mono-400">累計: ¥0</span>
+              </h3>
+              <form id="expenseForm" onsubmit="addExpense(event)" class="space-y-2.5">
+                <input type="text" id="expTitle" placeholder="例: ライブチケット第1次" required class="w-full bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="expCategory" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    <option value="チケット">🎟️ チケット</option>
+                    <option value="グッズ">🛍️ グッズ</option>
+                    <option value="遠征・交通費">🚅 遠征・交通費</option>
+                    <option value="FC・月額">💳 FC・月額</option>
+                    <option value="その他">📦 その他</option>
+                  </select>
+                  <input type="number" id="expAmount" placeholder="金額 (円)" required class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                </div>
+                <button type="submit" class="w-full py-2 bg-white text-black hover:bg-mono-200 text-xs font-semibold rounded-xl transition">支出を記録</button>
+              </form>
+              <div class="pt-3 border-t border-mono-800">
+                <h4 class="text-[11px] font-semibold text-mono-400 mb-2">支出履歴</h4>
+                <div id="expenseHistory" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 6. 1日日記 ＆ 思い出アルバム ================= -->
+        <section id="tab-journal" class="tab-content hidden space-y-4 lg:space-y-6">
+          <div class="border-b border-mono-thin pb-3">
+            <h2 class="serif-title text-xl sm:text-2xl font-bold text-white">1日日記 ＆ 思い出アルバム</h2>
+            <p class="text-[11px] text-mono-400 mt-0.5">現場の感情や記録を日記に残し、投稿画像はアルバムでグリッド一覧化</p>
+          </div>
+
+          <!-- サブタブ (日記入力・履歴 / 思い出アルバム) -->
+          <div class="flex border-b border-mono-800 gap-4 text-xs font-medium">
+            <button id="journalSubTabLogs" onclick="switchJournalSubTab('logs')" class="pb-2 text-white border-b-2 border-white transition">1日日記・ログ</button>
+            <button id="journalSubTabGallery" onclick="switchJournalSubTab('gallery')" class="pb-2 text-mono-400 border-b-2 border-transparent transition flex items-center gap-1.5">
+              <span>思い出アルバム (Memory Gallery)</span>
+            </button>
+          </div>
+
+          <!-- サブエリア1: 日記投稿 ＆ ログ -->
+          <div id="journalSubAreaLogs" class="space-y-4">
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-4">
+              <h3 class="serif-title text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="edit-3" class="w-4 h-4"></i> 今日の1日日記をつける
+              </h3>
+              <form onsubmit="saveJournal(event)" class="space-y-3">
+                <input type="hidden" id="journalEditId" value="">
+                <div>
+                  <label class="block text-[11px] text-mono-300 mb-1">今日の気分・感情タグ</label>
+                  <select id="journalMood" class="w-full bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    <option value="最高・幸せ">✨ 最高・とても幸せな一日</option>
+                    <option value="感謝・充実">推しに感謝・充実していた</option>
+                    <option value="穏やか">☕ 穏やか・いつもの一日</option>
+                    <option value="少しお疲れ">少し疲れちゃった</option>
+                    <option value="落ち込み">😢 落ち込みぎみ</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-mono-300 mb-1">今日あったこと・想い *</label>
+                  <textarea id="journalContent" rows="3" required placeholder="例: 今日はライブの当落日でした！無事に当選して嬉しい...！" class="w-full bg-black border border-mono-thin rounded-xl p-3 text-xs text-white focus:outline-none"></textarea>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-mono-300 mb-1">日記の写真（現場・チェキ・カフェなど）</label>
+                  <input type="file" id="journalPhotoInput" accept="image/*" onchange="handleJournalImageUpload(event)" class="w-full bg-black border border-mono-thin rounded-xl p-1.5 text-xs text-mono-400">
+                  <input type="hidden" id="journalPhotoBase64" value="">
+                  <div id="journalPhotoPreviewContainer" class="mt-2 hidden">
+                    <img id="journalPhotoPreview" src="" alt="preview" class="w-24 h-24 object-cover rounded-xl border border-mono-700">
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-white text-black hover:bg-mono-200 text-xs font-semibold rounded-xl transition">
+                  日記を保存する
+                </button>
+              </form>
+            </div>
+
+            <div class="space-y-3">
+              <h3 class="serif-title text-sm font-semibold text-white">日記の記録一覧</h3>
+              <div id="journalHistoryList" class="space-y-3"></div>
+            </div>
+          </div>
+
+          <!-- サブエリア2: 思い出アルバム (Memory Gallery) -->
+          <div id="journalSubAreaGallery" class="hidden space-y-4">
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4">
+              <h3 class="serif-title text-base font-semibold text-white">フォトギャラリー</h3>
+              <p class="text-xs text-mono-400 mt-0.5">日記に投稿された写真をモノクロームフレームで綺麗に並べます</p>
+            </div>
+            <div id="memoryAlbumGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+          </div>
+        </section>
+
+        <!-- ================= ぬい活ノート ================= -->
+        <section id="tab-plush" class="tab-content hidden space-y-4 lg:space-y-6">
+          <div class="border-b border-mono-thin pb-3">
+            <h2 class="serif-title text-xl sm:text-2xl font-bold text-white">ぬい活ノート</h2>
+            <p class="text-[11px] text-mono-400 mt-1">うちの子の記録・お洋服管理・お出かけ・手作りアイデアをひとまとめに。</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <a href="#plushProfiles" class="text-center p-3 rounded-xl bg-mono-900 border border-mono-thin text-xs text-mono-200 hover:border-white">うちの子図鑑</a>
+            <a href="#plushCloset" class="text-center p-3 rounded-xl bg-mono-900 border border-mono-thin text-xs text-mono-200 hover:border-white">クローゼット</a>
+            <a href="#plushOutings" class="text-center p-3 rounded-xl bg-mono-900 border border-mono-thin text-xs text-mono-200 hover:border-white">お出かけログ</a>
+            <a href="#plushCamera" class="text-center p-3 rounded-xl bg-mono-900 border border-mono-thin text-xs text-mono-200 hover:border-white">デコカメラ</a>
+          </div>
+          <div id="plushProfiles" class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3">
+            <div><h3 class="serif-title text-base font-semibold">うちの子図鑑・プロフィール帳</h3><p class="text-[10px] text-mono-400 mt-1">お迎え日やサイズ、性格、お手入れ履歴を記録できます。</p></div>
+            <form onsubmit="addPlushProfile(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <input id="plushName" required maxlength="40" placeholder="ぬいの名前" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="plushCharacter" placeholder="作品・キャラクター" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <select id="plushSize" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white"><option value="">サイズを選択</option><option>10cm</option><option>12cm</option><option>15cm</option><option>20cm</option><option>もちマス系</option><option>ちびぐるみ系</option><option>その他</option></select>
+              <input id="plushHeight" type="number" min="0" max="200" placeholder="身長 cm（任意）" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <label class="text-[10px] text-mono-400">お迎え日<input id="plushAdopted" type="date" class="block w-full mt-1 bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white"></label>
+              <input id="plushPersonality" placeholder="性格・好きなもの" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="plushCare" placeholder="お手入れメモ（例：洗濯・綿詰め）" class="sm:col-span-2 bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <button class="sm:col-span-1 py-2 bg-white text-black rounded-xl text-xs font-semibold">プロフィールを登録</button>
+            </form>
+            <div id="plushProfileList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+          <div id="plushCloset" class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3">
+            <div><h3 class="serif-title text-base font-semibold">クローゼット・持ち物管理</h3><p class="text-[10px] text-mono-400 mt-1">ぬい服やポーチ、小物の種類と対応サイズを管理。</p></div>
+            <form onsubmit="addPlushCloset(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input id="closetName" required placeholder="アイテム名" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <select id="closetType" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white"><option>ぬい服</option><option>ポーチ</option><option>小物</option><option>家具・背景</option><option>その他</option></select>
+              <select id="closetSize" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white"><option>サイズ未設定</option><option>10cm</option><option>12cm</option><option>15cm</option><option>20cm</option><option>もちマス系</option><option>ちびぐるみ系</option><option>フリーサイズ</option></select>
+              <button class="py-2 bg-white text-black rounded-xl text-xs font-semibold">追加する</button>
+            </form>
+            <div id="plushClosetList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+            <p class="text-[10px] text-mono-500">サイズ表記は目安です。メーカー・作家ごとに寸法が異なるため、購入前に実寸や対応表をご確認ください。</p>
+          </div>
+          <div id="plushOutings" class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3">
+            <div><h3 class="serif-title text-base font-semibold">お出かけログ＆ぬい合わせメモ</h3><p class="text-[10px] text-mono-400 mt-1">一緒に行った場所や、友達との撮影予定を自分用に記録。場所や予定は公開されません。</p></div>
+            <form onsubmit="addPlushOuting(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="outingPlace" required placeholder="場所・イベント名" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="outingDate" type="date" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="outingWith" placeholder="一緒に行ったぬい・友達（任意）" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="outingMemo" placeholder="思い出メモ" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <button class="sm:col-span-2 py-2 bg-white text-black rounded-xl text-xs font-semibold">お出かけを記録</button>
+            </form>
+            <div id="plushOutingList" class="space-y-2"></div>
+            <div class="border-t border-mono-800 pt-3 space-y-2">
+              <h4 class="text-xs font-semibold">ぬい合わせ・撮影会の予定メモ</h4>
+              <form onsubmit="addPlushMeetup(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="meetupTitle" required placeholder="予定名（例：ぬい撮り会）" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+                <input id="meetupDate" type="date" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+                <input id="meetupMemo" placeholder="持ち物・連絡メモ" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+                <button class="sm:col-span-3 py-2 border border-mono-600 rounded-xl text-xs text-white hover:bg-mono-800">予定を保存</button>
+              </form>
+              <div id="plushMeetupList" class="space-y-2"></div>
+              <p class="text-[10px] text-mono-500">この予定表はこの端末内の個人メモです。知らない人との待ち合わせ場所・個人情報を公開しないようにしてください。</p>
+            </div>
+          </div>
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3">
+            <div><h3 class="serif-title text-base font-semibold">DIY図鑑・アイデア帳</h3><p class="text-[10px] text-mono-400 mt-1">手作りレシピや材料、予算のメモを保存できます。</p></div>
+            <form onsubmit="addPlushRecipe(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="recipeTitle" required placeholder="作品名（例：ぬいポーチ）" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="recipeBudget" type="number" min="0" placeholder="予算（円）" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="recipeMaterials" placeholder="材料・作り方メモ" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <button class="sm:col-span-3 py-2 bg-white text-black rounded-xl text-xs font-semibold">アイデアを保存</button>
+            </form>
+            <div id="plushRecipeList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+          <div id="plushCamera" class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3">
+            <div><h3 class="serif-title text-base font-semibold">ぬい活デコカメラ</h3><p class="text-[10px] text-mono-400 mt-1">写真にタイトルやひとことを重ねて、SNS向け画像として保存できます。</p></div>
+            <input id="plushPhotoInput" type="file" accept="image/*" onchange="loadPlushPhoto(event)" class="w-full bg-black border border-mono-thin rounded-xl p-2 text-xs text-mono-300">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="plushPhotoTitle" maxlength="50" placeholder="タイトル（例：Cafe time ♡）" oninput="drawPlushPhoto()" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+              <input id="plushPhotoCaption" maxlength="80" placeholder="ひとこと" oninput="drawPlushPhoto()" class="bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white">
+            </div>
+            <canvas id="plushPhotoCanvas" width="1080" height="1080" class="w-full max-w-md mx-auto rounded-xl border border-mono-700 bg-black"></canvas>
+            <button type="button" onclick="downloadPlushPhoto()" class="w-full py-2.5 bg-white text-black rounded-xl text-xs font-semibold">デコ画像を保存</button>
+          </div>
+        </section>
+
+        <!-- ================= 7. デザイン・うちわ＆トレカ生成 ================= -->
+        <section id="tab-design" class="tab-content hidden space-y-4 lg:space-y-6">
+          <div class="border-b border-mono-thin pb-3">
+            <h2 class="serif-title text-xl sm:text-2xl font-bold text-white">うちわ・トレカ画像生成</h2>
+            <p class="text-[11px] text-mono-400 mt-0.5">推し名入りのモノクロデザインうちわやトレカ画像をキャンバスで自動生成</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 lg:p-5 space-y-3">
+              <h3 class="serif-title text-sm font-semibold text-white">デザインカスタマイズ</h3>
+              <div>
+                <label class="block text-[11px] text-mono-300 mb-1">表示テキスト (推しの名前など)</label>
+                <input type="text" id="designText" value="〇〇" oninput="drawCanvas()" class="w-full bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] text-mono-300 mb-1">サブメッセージ</label>
+                <input type="text" id="designSubText" value="FOREVER OSHI" oninput="drawCanvas()" class="w-full bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] text-mono-300 mb-1">スタイルテンプレート</label>
+                <select id="designStyle" onchange="drawCanvas()" class="w-full bg-black border border-mono-thin rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                  <option value="uchiwa">扇形ジャンボうちわ風</option>
+                  <option value="card">シックモノクロトレカ風</option>
+                </select>
+              </div>
+              <button onclick="downloadCanvas()" class="w-full py-2.5 bg-white text-black hover:bg-mono-200 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> 画像として保存・ダウンロード
+              </button>
+            </div>
+
+            <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 flex items-center justify-center min-h-[300px]">
+              <canvas id="designCanvas" width="400" height="400" class="max-w-full h-auto rounded-xl border border-mono-700 shadow-2xl bg-black"></canvas>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- スマホ用ボトムナビゲーション -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-glass border-t border-mono-thin px-2 py-2 flex justify-around items-center pb-safe">
+      <button onclick="switchTab('dashboard')" id="mobile-nav-dashboard" class="flex flex-col items-center gap-0.5 text-white">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[9px]">ホーム</span>
+      </button>
+      <button onclick="switchTab('goods')" id="mobile-nav-goods" class="flex flex-col items-center gap-0.5 text-mono-400">
+        <i data-lucide="package" class="w-5 h-5"></i>
+        <span class="text-[9px]">グッズ</span>
+      </button>
+      <button onclick="switchTab('schedule')" id="mobile-nav-schedule" class="flex flex-col items-center gap-0.5 text-mono-400">
+        <i data-lucide="calendar" class="w-5 h-5"></i>
+        <span class="text-[9px]">現場</span>
+      </button>
+      <button onclick="switchTab('map')" id="mobile-nav-map" class="flex flex-col items-center gap-0.5 text-mono-400">
+        <i data-lucide="map-pin" class="w-5 h-5"></i>
+        <span class="text-[9px]">遠征</span>
+      </button>
+      <button onclick="switchTab('finance')" id="mobile-nav-finance" class="flex flex-col items-center gap-0.5 text-mono-400">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+        <span class="text-[9px]">家計簿</span>
+      </button>
+      <button onclick="switchTab('journal')" id="mobile-nav-journal" class="flex flex-col items-center gap-0.5 text-mono-400">
+        <i data-lucide="book-open" class="w-5 h-5"></i>
+        <span class="text-[9px]">日記</span>
+      </button>
+      <button onclick="switchTab('plush')" id="mobile-nav-plush" class="flex flex-col items-center gap-0.5 text-mono-400">
+        <i data-lucide="heart" class="w-5 h-5"></i>
+        <span class="text-[9px]">ぬい活</span>
+      </button>
+    </nav>
+  </div>
+  <!-- ================= 推し活トレンド ================= -->
+<section id="tab-trends" class="tab-content hidden space-y-4 lg:space-y-6">
+  <div class="flex justify-between items-center border-b border-mono-thin pb-3">
+    <div>
+      <h2 class="serif-title text-xl sm:text-2xl font-bold text-white">推し活アプリ・機能トレンド</h2>
+      <p class="text-[11px] text-mono-400 mt-0.5">情報追いの効率化・クリエイティブ制作・アーカイブ整理の3領域</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
+    <!-- 1. 情報の自動集約・通知系 -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+      <div>
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-mono-400 border border-mono-700 px-2 py-0.5 rounded-md">
+            01 / Auto Alert
+          </span>
+          <i data-lucide="bell-ring" class="w-4 h-4 text-mono-400"></i>
+        </div>
+        <h3 class="serif-title text-lg font-bold text-white">情報の自動集約・通知系</h3>
+        <span class="inline-block text-[11px] text-mono-400 mt-0.5">（取りこぼし防止）</span>
+        <p class="text-xs text-mono-300 mt-3 leading-relaxed">
+          SNSや配信プラットフォームが多様化したことで、「情報追いの疲労」を解消するアプリが強く求められています。
+        </p>
+      </div>
+      <div class="mt-4 pt-3.5 border-t border-mono-800 space-y-2.5 text-xs">
+        <div class="bg-black border border-mono-thin rounded-xl p-3">
+          <span class="text-[10px] font-mono text-mono-400 block mb-1">需要の中身</span>
+          <p class="text-mono-200 leading-relaxed">
+            YouTube・Twitch・SNS・公式サイトの更新や配信スケジュールを推しごとに自動収集し、開始前やチケット申込締切前に通知する機能。
+          </p>
+        </div>
+        <div class="bg-black border border-mono-thin rounded-xl p-3">
+          <span class="text-[10px] font-mono text-mono-400 block mb-1">ポイント</span>
+          <p class="text-mono-200 leading-relaxed">
+            手入力の手間を省く自動化と、複数推しを切り替えられる管理のしやすさが重視されます。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. グッズ・応援アイテム制作系 -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+      <div>
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-mono-400 border border-mono-700 px-2 py-0.5 rounded-md">
+            02 / Creative Goods
+          </span>
+          <i data-lucide="palette" class="w-4 h-4 text-mono-400"></i>
+        </div>
+        <h3 class="serif-title text-lg font-bold text-white">グッズ・応援アイテム制作系</h3>
+        <span class="inline-block text-[11px] text-mono-400 mt-0.5">（クリエイティブ・概念推し）</span>
+        <p class="text-xs text-mono-300 mt-3 leading-relaxed">
+          既製品を買うだけでなく、自分なりの解釈でグッズや応援アイテムを作る「共創」のトレンドが背景にあります。
+        </p>
+      </div>
+      <div class="mt-4 pt-3.5 border-t border-mono-800 space-y-2.5 text-xs">
+        <div class="bg-black border border-mono-thin rounded-xl p-3">
+          <span class="text-[10px] font-mono text-mono-400 block mb-1">需要の中身</span>
+          <p class="text-mono-200 leading-relaxed">
+            ライブ用のファンサうちわ・ネームボードのデザイン作成（コンビニ印刷連携）や、スマホ内の画像から1点単位でオリジナルのアクリルスタンド・キーホルダーを作れるサービス。
+          </p>
+        </div>
+        <div class="bg-black border border-mono-thin rounded-xl p-3">
+          <span class="text-[10px] font-mono text-mono-400 block mb-1">ポイント</span>
+          <p class="text-mono-200 leading-relaxed">
+            デザインスキルがなくてもテンプレートや自動切り抜き機能で簡単に作れる手軽さが人気です。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 画像・SNS投稿の整理・アーカイブ系 -->
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl p-5 flex flex-col justify-between shadow-xl">
+      <div>
+        <div class="flex justify-between items-center mb-3">
+          <span class="text-[10px] font-mono uppercase tracking-widest text-mono-400 border border-mono-700 px-2 py-0.5 rounded-md">
+            03 / Archive &amp; Sort
+          </span>
+          <i data-lucide="folder-heart" class="w-4 h-4 text-mono-400"></i>
+        </div>
+        <h3 class="serif-title text-lg font-bold text-white">画像・SNS投稿の整理・アーカイブ系</h3>
+        <span class="inline-block text-[11px] text-mono-400 mt-0.5">（カメラロール分離・タグ管理）</span>
+        <p class="text-xs text-mono-300 mt-3 leading-relaxed">
+          カメラロールが大量のスクショや保存画像で埋もれてしまう悩みを解決する領域です。
+        </p>
+      </div>
+      <div class="mt-4 pt-3.5 border-t border-mono-800 space-y-2.5 text-xs">
+        <div class="bg-black border border-mono-thin rounded-xl p-3">
+          <span class="text-[10px] font-mono text-mono-400 block mb-1">需要の中身</span>
+          <p class="text-mono-200 leading-relaxed">
+            XやInstagramの投稿URL、ストーリーズのスクショなどを共有ボタンひとつで推し別・イベント別にタグ付け保存できる機能。
+          </p>
+        </div>
+        <div class="bg-black border border-mono-thin rounded-xl p-3">
+          <span class="text-[10px] font-mono text-mono-400 block mb-1">ポイント</span>
+          <p class="text-mono-200 leading-relaxed">
+            プライベート写真と推しのデータを分離でき、後から「ツアー告知」「誕生日」などのタグで簡単に振り返れる利便性が支持されています。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <!-- ================= 各種モーダルダイアログ ================= -->
+
+  <!-- 1. プロフィール・リンク・予算設定モーダル -->
+  <div id="initialModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl max-w-lg w-full p-5 lg:p-6 space-y-4 my-auto shadow-2xl">
+      <div class="flex justify-between items-center border-b border-mono-800 pb-3">
+        <h3 class="serif-title text-base font-bold text-white">推し設定・公式リンク・予算</h3>
+        <button onclick="closeModal('initialModal')" class="text-mono-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveProfileSettings(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-mono-300 mb-1">推しの名前 *</label>
+          <input type="text" id="setOshiName" required class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">推し始めた日 *</label>
+          <input type="date" id="setStartDate" required class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">推しへの一言・メモ</label>
+          <input type="text" id="setOshiMemo" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">推し貯金の目標額 (円)</label>
+          <input type="number" id="setSavingsTarget" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">月間の推し活予算 (円)</label>
+          <input type="number" id="setMonthlyBudget" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+
+        <div class="pt-2 border-t border-mono-800 space-y-2">
+          <p class="font-semibold text-mono-200">公式SNS・リンク設定 (入力された項目のみ表示)</p>
+          <input type="url" id="linkOfficial" placeholder="公式サイト URL" class="w-full bg-black border border-mono-thin rounded-xl p-2 text-white">
+          <input type="url" id="linkShop" placeholder="公式ショップ URL" class="w-full bg-black border border-mono-thin rounded-xl p-2 text-white">
+          <input type="url" id="linkYoutube" placeholder="YouTubeチャンネル URL" class="w-full bg-black border border-mono-thin rounded-xl p-2 text-white">
+          <input type="url" id="linkTwitter" placeholder="X (旧Twitter) URL" class="w-full bg-black border border-mono-thin rounded-xl p-2 text-white">
+          <input type="url" id="linkInstagram" placeholder="Instagram URL" class="w-full bg-black border border-mono-thin rounded-xl p-2 text-white">
+          <p class="font-semibold text-mono-200 pt-1">カスタム自由リンク (最大3つ)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="customLinkTitle1" placeholder="リンク1タイトル (例: FC)" class="bg-black border border-mono-thin rounded-xl p-2 text-white">
+            <input type="url" id="customLinkUrl1" placeholder="https://..." class="bg-black border border-mono-thin rounded-xl p-2 text-white">
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="text" id="customLinkTitle2" placeholder="リンク2タイトル" class="bg-black border border-mono-thin rounded-xl p-2 text-white">
+            <input type="url" id="customLinkUrl2" placeholder="https://..." class="bg-black border border-mono-thin rounded-xl p-2 text-white">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 bg-white text-black font-semibold rounded-xl hover:bg-mono-200 transition mt-2">
+          設定を保存する
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. グッズ登録・編集モーダル -->
+ <!-- ================= グッズ・お取引登録モーダル (改修版) ================= -->
+<div id="goodsModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+  <div class="bg-mono-900 border border-mono-thin rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-5 my-auto shadow-2xl">
+    
+    <!-- モーダルヘッダー -->
+    <div class="flex justify-between items-center border-b border-mono-800 pb-3">
+      <div class="flex items-center gap-2">
+        <i data-lucide="package-plus" class="w-4 h-4 text-mono-300"></i>
+        <h3 id="goodsModalTitle" class="serif-title text-base font-bold text-white tracking-wide">グッズ・お取引登録</h3>
+      </div>
+      <button type="button" onclick="closeModal('goodsModal')" class="p-1 rounded-lg text-mono-400 hover:text-white hover:bg-mono-800 transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- 登録・編集フォーム -->
+    <form onsubmit="saveGoodsItem(event)" class="space-y-4 text-xs">
+      <input type="hidden" id="goodsEditId" value="">
+
+      <!-- グッズ名 -->
+      <div>
+        <label class="block text-mono-300 font-medium mb-1.5">
+          グッズ名・チェキタイトル <span class="text-red-400">*</span>
+        </label>
+        <input type="text" id="goodsName" required placeholder="例: 缶バッジA / 2ndツアーチェキ" class="w-full bg-black border border-mono-700 rounded-xl px-3.5 py-2.5 text-white placeholder-mono-600 focus:outline-none focus:border-white transition">
+      </div>
+
+      <!-- カテゴリ & 所持数 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <label class="block text-mono-300 font-medium">カテゴリ</label>
+            <!-- ★カテゴリ追加用の小ボタン -->
+            <button type="button" onclick="addNewCategoryPrompt()" class="text-[10px] text-mono-400 hover:text-white underline transition flex items-center gap-0.5">
+              <i data-lucide="plus" class="w-3 h-3"></i> 追加
+            </button>
+          </div>
+          <select id="goodsCategory" class="w-full bg-black border border-mono-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-white transition">
+            <option value="チェキ・トレカ">チェキ・トレカ類</option>
+            <option value="缶バッジ・アクスタ">缶バッジ・アクスタ</option>
+            <option value="うちわ・ペンライト">うちわ・ペンライト</option>
+            <option value="服・アパレル">服・アパレル</option>
+            <option value="その他グッズ">その他グッズ</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-mono-300 font-medium mb-1.5">
+            所持数/枚数 <span class="text-red-400">*</span>
+          </label>
+          <input type="number" id="goodsQuantity" value="1" min="1" required class="w-full bg-black border border-mono-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-white transition font-mono">
+        </div>
+      </div>
+
+      <!-- ステータス -->
+      <div>
+        <label class="block text-mono-300 font-medium mb-1.5">お取引ステータス</label>
+        <select id="goodsTradeStatus" class="w-full bg-black border border-mono-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-white transition">
+          <option value="所持中・保管済み">所持中・保管済み</option>
+          <option value="仮約束・交換待ち">仮約束・交換待ち</option>
+          <option value="発送・受取待ち">発送・受取待ち</option>
+          <option value="譲渡・お取引中">譲渡・お取引中</option>
+        </select>
+      </div>
+
+      <!-- メモ / お相手 -->
+      <div>
+        <label class="block text-mono-300 font-medium mb-1.5">お相手ユーザー名 / メモ</label>
+        <input type="text" id="goodsPartner" placeholder="例: @oshi_user (交換のお相手など)" class="w-full bg-black border border-mono-700 rounded-xl px-3.5 py-2.5 text-white placeholder-mono-600 focus:outline-none focus:border-white transition">
+      </div>
+
+      <!-- モーダルフッターアクション（保存・キャンセル） -->
+      <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-mono-800">
+        <button type="button" onclick="closeModal('goodsModal')" class="flex-1 sm:flex-initial px-4 py-2.5 bg-mono-800 text-mono-300 hover:text-white rounded-xl font-medium transition text-center">
+          キャンセル
+        </button>
+        <button type="submit" class="flex-1 sm:flex-initial px-6 py-2.5 bg-white text-black font-semibold rounded-xl hover:bg-mono-200 transition shadow-lg active:scale-[0.98] text-center">
+          保存する
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+  <!-- 3. 回体絵柄表 (Target Board) 登録モーダル -->
+  <div id="targetBoardModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl max-w-md w-full p-5 space-y-4 my-auto shadow-2xl">
+      <div class="flex justify-between items-center border-b border-mono-800 pb-3">
+        <h3 class="serif-title text-base font-bold text-white">回収絵柄の登録</h3>
+        <button onclick="closeModal('targetBoardModal')" class="text-mono-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveTargetBoardItem(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="targetBoardEditId" value="">
+        <div>
+          <label class="block text-mono-300 mb-1">絵柄・グッズタイトル *</label>
+          <input type="text" id="targetTitle" required placeholder="例: 2026生誕 缶バッジ (等身)" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-mono-300 mb-1">目標回収数 *</label>
+            <input type="number" id="targetGoal" value="10" min="1" required class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+          </div>
+          <div>
+            <label class="block text-mono-300 mb-1">現在の所持数 *</label>
+            <input type="number" id="targetCurrent" value="0" min="0" required class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+          </div>
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">絵柄画像 (任意)</label>
+          <input type="file" id="targetPhotoInput" accept="image/*" onchange="handleTargetImageUpload(event)" class="w-full bg-black border border-mono-thin rounded-xl p-1.5 text-mono-400">
+          <input type="hidden" id="targetPhotoBase64" value="">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-white text-black font-semibold rounded-xl hover:bg-mono-200 transition">
+          登録する
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. 現場・スケジュール登録モーダル -->
+  <div id="scheduleModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl max-w-md w-full p-5 space-y-4 my-auto shadow-2xl">
+      <div class="flex justify-between items-center border-b border-mono-800 pb-3">
+        <h3 class="serif-title text-base font-bold text-white">現場・スケジュール登録</h3>
+        <button onclick="closeModal('scheduleModal')" class="text-mono-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveScheduleItem(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="scheduleEditId" value="">
+        <div>
+          <label class="block text-mono-300 mb-1">イベント・ライブ名 *</label>
+          <input type="text" id="schTitle" required placeholder="例: LIVE TOUR 2026 -Tokyo-" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-mono-300 mb-1">開催日付 *</label>
+            <input type="date" id="schDate" required class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+          </div>
+          <div>
+            <label class="block text-mono-300 mb-1">会場名</label>
+            <input type="text" id="schVenue" placeholder="例: 日本武道館" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-mono-300 mb-1">開場 / 開演時間</label>
+            <input type="text" id="schTime" placeholder="17:00 / 18:00" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+          </div>
+          <div>
+            <label class="block text-mono-300 mb-1">座席・整理番号</label>
+            <input type="text" id="schSeat" placeholder="アリーナ A2ブロック" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-mono-300 mb-1">チケット当落・状態</label>
+            <select id="schTicketStatus" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+              <option value="当選・発券済み">当選・発券済み</option>
+              <option value="当選・未発券">当選・未発券</option>
+              <option value="抽選申し込み中">抽選申し込み中</option>
+              <option value="一般待ち・検討中">一般待ち・検討中</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-mono-300 mb-1">同行者</label>
+            <input type="text" id="schCompanion" placeholder="〇〇ちゃん" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-white text-black font-semibold rounded-xl hover:bg-mono-200 transition">
+          保存する
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. 遠征スポット登録モーダル -->
+  <div id="mapModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl max-w-md w-full p-5 space-y-4 my-auto shadow-2xl">
+      <div class="flex justify-between items-center border-b border-mono-800 pb-3">
+        <h3 class="serif-title text-base font-bold text-white">遠征スポット追加</h3>
+        <button onclick="closeModal('mapModal')" class="text-mono-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveMapSpot(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="mapEditId" value="">
+        <div>
+          <label class="block text-mono-300 mb-1">スポット名 *</label>
+          <input type="text" id="mapTitle" required placeholder="例: 東京ドーム / ホテルアニバーサリー" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">カテゴリー</label>
+          <select id="mapCategory" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+            <option value="ライブ会場">ライブ会場</option>
+            <option value="予約済みホテル">予約済みホテル</option>
+            <option value="行きたいカフェ・食事">行きたいカフェ・食事</option>
+            <option value="聖地・観光">聖地・観光</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">住所 または Googleマップ検索クエリ *</label>
+          <input type="text" id="mapAddress" required placeholder="例: 東京都文京区後楽1-3-61" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">メモ (チェックイン時間・注文したいメニューなど)</label>
+          <input type="text" id="mapNote" placeholder="15時チェックイン / 推しカラーのクリームソーダ" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-white text-black font-semibold rounded-xl hover:bg-mono-200 transition">
+          追加する
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. 記念日追加モーダル -->
+  <div id="anniversaryModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl max-w-sm w-full p-5 space-y-4 my-auto shadow-2xl">
+      <div class="flex justify-between items-center border-b border-mono-800 pb-3">
+        <h3 class="serif-title text-base font-bold text-white">記念日追加</h3>
+        <button onclick="closeModal('anniversaryModal')" class="text-mono-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveAnniversary(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-mono-300 mb-1">記念日タイトル *</label>
+          <input type="text" id="anniTitle" required placeholder="例: 推しの誕生日 / 初ライブ参戦日" class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <div>
+          <label class="block text-mono-300 mb-1">日付 *</label>
+          <input type="date" id="anniDate" required class="w-full bg-black border border-mono-thin rounded-xl p-2.5 text-white">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-white text-black font-semibold rounded-xl hover:bg-mono-200 transition">
+          保存する
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 7. 使い方ガイドモーダル -->
+  <div id="guideModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-mono-900 border border-mono-thin rounded-2xl max-w-md w-full p-5 space-y-4 my-auto shadow-2xl text-xs">
+      <div class="flex justify-between items-center border-b border-mono-800 pb-3">
+        <h3 class="serif-title text-base font-bold text-white">Evor の使い方</h3>
+        <button onclick="closeModal('guideModal')" class="text-mono-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-2.5 text-mono-300 leading-relaxed">
+        <p>✦ <strong>回収絵柄表</strong>: グッズタブで、コンプしたい缶バッジやトレカの目標数と現在の所持数をビジュアル画像で管理できます。</p>
+        <p>✦ <strong>カレンダー</strong>: 現場タブで月間カレンダー表示。当落日や参戦予定日が一目で確認できます。</p>
+        <p>✦ <strong>思い出アルバム</strong>: 1日日記でアップロードした画像が自動で美しいギャラリーに整理されます。</p>
+        <p>✦ <strong>推し家計簿</strong>: チケットやグッズなどの支出をカテゴリ別＆月間予算バーで管理可能です。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JavaScript アプリケーションロジック ================= -->
+  <script>
+    // ユーザー入力をHTMLとして誤解釈しないためのエスケープ処理
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    // --- グローバル状態管理 ---
+    let currentUser = null;
+    let appData = {
+      profile: {
+        oshiName: '〇〇',
+        startDate: '2024-01-01',
+        oshiMemo: '〇〇の笑顔が日々の活力',
+        savingsTarget: 100000,
+        monthlyBudget: 50000,
+        links: { official: '', shop: '', youtube: '', twitter: '', instagram: '' },
+        customLinks: []
+      },
+      goods: [],
+      targetBoard: [],
+      schedule: [],
+      anniversaries: [],
+      mapSpots: [],
+      savings: [],
+      expenses: [],
+      journals: [],
+      plushProfiles: [], plushCloset: [], plushOutings: [], plushMeetups: [], plushRecipes: []
+    };
+
+    let isBatchSelectMode = false;
+    let selectedGoodsIds = new Set();
+    let currentGoodsFilter = 'ALL';
+    let currentGoodsSubTab = 'items';
+    let currentJournalSubTab = 'logs';
+    let calendarCurrentDate = new Date();
+
+    // --- 初期化 ---
+    window.onload = function() {
+      lucide.createIcons();
+      checkAuthSession();
+      drawCanvas();
+    };
+
+    // --- 認証機能 ---
+    function switchAuthTab(tab) {
+      const loginBtn = document.getElementById('tabAuthLogin');
+      const signupBtn = document.getElementById('tabAuthSignup');
+      const submitBtn = document.getElementById('authSubmitBtn');
+
+      if (tab === 'login') {
+        loginBtn.className = "flex-1 pb-2 text-center text-xs font-medium text-white border-b-2 border-white transition";
+        signupBtn.className = "flex-1 pb-2 text-center text-xs font-medium text-mono-500 border-b-2 border-transparent transition";
+        submitBtn.textContent = "ログインして始める";
+      } else {
+        signupBtn.className = "flex-1 pb-2 text-center text-xs font-medium text-white border-b-2 border-white transition";
+        loginBtn.className = "flex-1 pb-2 text-center text-xs font-medium text-mono-500 border-b-2 border-transparent transition";
+        submitBtn.textContent = "新規アカウントを作成";
+      }
+    }
+
+    function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('authEmail').value;
+      currentUser = email;
+      localStorage.setItem('evor_current_user', email);
+      loadUserData();
+      document.getElementById('authGate').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      renderAll();
+    }
+
+    function checkAuthSession() {
+      const savedUser = localStorage.getItem('evor_current_user');
+      if (savedUser) {
+        currentUser = savedUser;
+        loadUserData();
+        document.getElementById('authGate').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        renderAll();
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem('evor_current_user');
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('authGate').classList.remove('hidden');
+    }
+
+    // --- ローカルストレージ連携 ---
+    function saveData() {
+      if (!currentUser) return;
+      localStorage.setItem('evor_data_' + currentUser, JSON.stringify(appData));
+    }
+
+    function loadUserData() {
+      const stored = localStorage.getItem('evor_data_' + currentUser);
+      if (stored) {
+        try {
+          const saved = JSON.parse(stored);
+          appData = {
+            profile: { ...appData.profile, ...(saved.profile || {}),
+              links: { ...appData.profile.links, ...((saved.profile || {}).links || {}) },
+              customLinks: Array.isArray(saved.profile?.customLinks) ? saved.profile.customLinks : [] },
+            goods: Array.isArray(saved.goods) ? saved.goods : [],
+            targetBoard: Array.isArray(saved.targetBoard) ? saved.targetBoard : [],
+            schedule: Array.isArray(saved.schedule) ? saved.schedule : [],
+            anniversaries: Array.isArray(saved.anniversaries) ? saved.anniversaries : [],
+            mapSpots: Array.isArray(saved.mapSpots) ? saved.mapSpots : [],
+            savings: Array.isArray(saved.savings) ? saved.savings : [],
+            expenses: Array.isArray(saved.expenses) ? saved.expenses : [],
+            journals: Array.isArray(saved.journals) ? saved.journals : [],
+            plushProfiles: Array.isArray(saved.plushProfiles) ? saved.plushProfiles : [],
+            plushCloset: Array.isArray(saved.plushCloset) ? saved.plushCloset : [],
+            plushOutings: Array.isArray(saved.plushOutings) ? saved.plushOutings : [],
+            plushMeetups: Array.isArray(saved.plushMeetups) ? saved.plushMeetups : [],
+            plushRecipes: Array.isArray(saved.plushRecipes) ? saved.plushRecipes : []
+          };
+        } catch (e) {
+          console.error('保存データを読み込めませんでした:', e);
+          alert('保存データを読み込めませんでした。ブラウザの保存領域が破損している可能性があります。');
+        }
+      }
+    }
+
+    // --- ナビゲーション切り替え ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      // PC Nav Style
+      document.querySelectorAll('.nav-item').forEach(el => {
+        el.className = "nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-mono-400 hover:text-white hover:bg-mono-900 w-full";
+      });
+      const activeNav = document.getElementById('nav-' + tabId);
+      if (activeNav) {
+        activeNav.className = "nav-item active flex items-center gap-3 px-4 py-3 rounded-xl text-xs tracking-wider transition text-white bg-mono-800/60 font-medium w-full";
+      }
+
+      // Mobile Nav Style
+      document.querySelectorAll('nav.md\\:hidden button').forEach(btn => {
+        btn.className = "flex flex-col items-center gap-0.5 text-mono-400";
+      });
+      const activeMobile = document.getElementById('mobile-nav-' + tabId);
+      if (activeMobile) {
+        activeMobile.className = "flex flex-col items-center gap-0.5 text-white";
+      }
+
+      if (tabId === 'design') drawCanvas();
+      if (tabId === 'plush') renderPlushHub();
+      lucide.createIcons();
+    }
+
+    // サブタブ切り替え (グッズ)
+    function switchGoodsSubTab(sub) {
+      currentGoodsSubTab = sub;
+      const btnItems = document.getElementById('goodsSubTabItems');
+      const btnTarget = document.getElementById('goodsSubTabTarget');
+      const areaItems = document.getElementById('goodsSubAreaItems');
+      const areaTarget = document.getElementById('goodsSubAreaTarget');
+
+      if (sub === 'items') {
+        btnItems.className = "pb-2 text-white border-b-2 border-white transition";
+        btnTarget.className = "pb-2 text-mono-400 border-b-2 border-transparent transition flex items-center gap-1.5";
+        areaItems.classList.remove('hidden');
+        areaTarget.classList.add('hidden');
+      } else {
+        btnTarget.className = "pb-2 text-white border-b-2 border-white transition flex items-center gap-1.5";
+        btnItems.className = "pb-2 text-mono-400 border-b-2 border-transparent transition";
+        areaTarget.classList.remove('hidden');
+        areaItems.classList.add('hidden');
+        renderTargetBoard();
+      }
+    }
+
+    // サブタブ切り替え (日記)
+    function switchJournalSubTab(sub) {
+      currentJournalSubTab = sub;
+      const btnLogs = document.getElementById('journalSubTabLogs');
+      const btnGallery = document.getElementById('journalSubTabGallery');
+      const areaLogs = document.getElementById('journalSubAreaLogs');
+      const areaGallery = document.getElementById('journalSubAreaGallery');
+
+      if (sub === 'logs') {
+        btnLogs.className = "pb-2 text-white border-b-2 border-white transition";
+        btnGallery.className = "pb-2 text-mono-400 border-b-2 border-transparent transition flex items-center gap-1.5";
+        areaLogs.classList.remove('hidden');
+        areaGallery.classList.add('hidden');
+      } else {
+        btnGallery.className = "pb-2 text-white border-b-2 border-white transition flex items-center gap-1.5";
+        btnLogs.className = "pb-2 text-mono-400 border-b-2 border-transparent transition";
+        areaGallery.classList.remove('hidden');
+        areaLogs.classList.add('hidden');
+        renderMemoryGallery();
+      }
+    }
+
+    // --- 全体描画 ---
+    function renderAll() {
+      renderDashboard();
+      renderGoods();
+      renderTargetBoard();
+      renderSchedule();
+      renderCalendar();
+      renderMapSpots();
+      renderFinance();
+      renderJournal();
+      renderMemoryGallery();
+      renderPlushHub();
+      lucide.createIcons();
+    }
+
+    // --- 1. ダッシュボード rendering ---
+    function renderDashboard() {
+      const prof = appData.profile;
+      document.getElementById('dashOshiName').textContent = prof.oshiName || '〇〇';
+      document.getElementById('sidebarOshiName').textContent = prof.oshiName || '〇〇';
+      document.getElementById('dashOshiMemo').textContent = prof.oshiMemo ? `「${prof.oshiMemo}」` : '';
+      document.getElementById('dashStartDate').textContent = prof.startDate || '----/--/--';
+
+      // 推し日数計算
+      if (prof.startDate) {
+        const start = new Date(prof.startDate);
+        const today = new Date();
+        const diffDays = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+        const daysVal = diffDays >= 0 ? diffDays : 0;
+        document.getElementById('dashDays').textContent = daysVal;
+        document.getElementById('sidebarDaysCount').innerHTML = `推して <span class="text-white font-mono font-bold">${daysVal}</span> 日目`;
+      }
+
+      // リンク動的描画 (URLがあるものだけ)
+      const linkContainer = document.getElementById('dynamicLinkContainer');
+      linkContainer.innerHTML = '';
+      const defaultLinks = [
+        { label: '公式サイト', url: prof.links?.official, icon: 'globe' },
+        { label: 'Shop', url: prof.links?.shop, icon: 'shopping-bag' },
+        { label: 'YouTube', url: prof.links?.youtube, icon: 'video' },
+        { label: 'X (Twitter)', url: prof.links?.twitter, icon: 'twitter' },
+        { label: 'Instagram', url: prof.links?.instagram, icon: 'instagram' }
+      ];
+
+      defaultLinks.forEach(item => {
+        if (item.url) {
+          linkContainer.innerHTML += `
+            <a href="${item.url}" target="_blank" class="p-2.5 bg-black border border-mono-thin rounded-xl text-center hover:border-white transition flex flex-col items-center gap-1 text-xs text-mono-200">
+              <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+              <span class="truncate w-full">${item.label}</span>
+            </a>
+          `;
+        }
+      });
+
+      if (prof.customLinks && prof.customLinks.length > 0) {
+        prof.customLinks.forEach(c => {
+          if (c.url && c.title) {
+            linkContainer.innerHTML += `
+              <a href="${c.url}" target="_blank" class="p-2.5 bg-black border border-mono-thin rounded-xl text-center hover:border-white transition flex flex-col items-center gap-1 text-xs text-mono-200">
+                <i data-lucide="external-link" class="w-4 h-4"></i>
+                <span class="truncate w-full">${c.title}</span>
+              </a>
+            `;
+          }
+        });
+      }
+
+      if (linkContainer.children.length === 0) {
+        linkContainer.innerHTML = `<p class="text-xs text-mono-500 col-span-full">登録されている公式・カスタムリンクはありません。「リンクの登録・編集」から追加できます。</p>`;
+      }
+
+      // 次のイベント
+      const upcoming = appData.schedule
+        .filter(s => new Date(s.date) >= new Date().setHours(0,0,0,0))
+        .sort((a,b) => new Date(a.date) - new Date(b.date))[0];
+
+      if (upcoming) {
+        document.getElementById('dashNextEventTitle').textContent = upcoming.title;
+        document.getElementById('dashNextEventDate').textContent = upcoming.date;
+        const diff = Math.ceil((new Date(upcoming.date) - new Date()) / (1000 * 60 * 60 * 24));
+        document.getElementById('dashNextEventDays').textContent = `${diff} 日後`;
+      } else {
+        document.getElementById('dashNextEventTitle').textContent = "参戦予定はありません";
+        document.getElementById('dashNextEventDate').textContent = "----/--/--";
+        document.getElementById('dashNextEventDays').textContent = "-- 日";
+      }
+
+      // 推し貯金サマリー
+      const totalSavings = appData.savings.reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0);
+      const targetSavings = Number(prof.savingsTarget) || 100000;
+      const savingsPct = Math.min(100, Math.round((totalSavings / targetSavings) * 100));
+      document.getElementById('dashSavingsNow').textContent = `¥${totalSavings.toLocaleString()}`;
+      document.getElementById('dashSavingsTarget').textContent = `¥${targetSavings.toLocaleString()}`;
+      document.getElementById('dashSavingsBar').style.width = `${savingsPct}%`;
+      document.getElementById('dashSavingsPercent').textContent = `達成率 ${savingsPct}%`;
+
+      // グッズサマリー
+      const totalGoods = appData.goods.reduce((acc, g) => acc + (Number(g.quantity) || 1), 0);
+      const cardGoods = appData.goods
+        .filter(g => g.category === 'チェキ・トレカ')
+        .reduce((acc, g) => acc + (Number(g.quantity) || 1), 0);
+
+      document.getElementById('dashTotalGoodsCount').textContent = `${totalGoods} 点`;
+      document.getElementById('dashCardsTotalCount').textContent = cardGoods;
+
+      // 記念日
+      const anniList = document.getElementById('dashAnniversaryList');
+      anniList.innerHTML = '';
+      if (appData.anniversaries.length === 0) {
+        anniList.innerHTML = '<p class="text-xs text-mono-500">記念日はまだ登録されていません。</p>';
+      } else {
+        appData.anniversaries.forEach(a => {
+          anniList.innerHTML += `
+            <div class="flex justify-between items-center text-xs p-2 bg-black rounded-xl border border-mono-thin">
+              <span class="text-mono-200 font-medium">${a.title}</span>
+              <span class="font-mono text-mono-400">${a.date}</span>
+            </div>
+          `;
+        });
+      }
+
+      // 日記プレビュー
+      const journalPrev = document.getElementById('dashTodayJournalPreview');
+      if (appData.journals.length > 0) {
+        const latest = appData.journals[0];
+        journalPrev.innerHTML = `
+          <div class="flex justify-between text-mono-400 text-[10px] font-mono mb-1">
+            <span>${latest.date}</span>
+            <span>${latest.mood}</span>
+          </div>
+          <p class="line-clamp-2">${latest.content}</p>
+        `;
+      } else {
+        journalPrev.textContent = 'まだ日記が書き込まれていません。';
+      }
+    }
+
+    // プロフィール設定保存
+    function saveProfileSettings(e) {
+      e.preventDefault();
+      appData.profile.oshiName = document.getElementById('setOshiName').value;
+      appData.profile.startDate = document.getElementById('setStartDate').value;
+      appData.profile.oshiMemo = document.getElementById('setOshiMemo').value;
+      appData.profile.savingsTarget = document.getElementById('setSavingsTarget').value;
+      appData.profile.monthlyBudget = document.getElementById('setMonthlyBudget').value;
+
+      appData.profile.links = {
+        official: document.getElementById('linkOfficial').value,
+        shop: document.getElementById('linkShop').value,
+        youtube: document.getElementById('linkYoutube').value,
+        twitter: document.getElementById('linkTwitter').value,
+        instagram: document.getElementById('linkInstagram').value
+      };
+
+      appData.profile.customLinks = [
+        { title: document.getElementById('customLinkTitle1').value, url: document.getElementById('customLinkUrl1').value },
+        { title: document.getElementById('customLinkTitle2').value, url: document.getElementById('customLinkUrl2').value }
+      ];
+
+      saveData();
+      renderAll();
+      closeModal('initialModal');
+    }
+
+    // --- 2. グッズ ＆ 回収絵柄表 rendering ---
+    function renderGoods() {
+      const activeGrid = document.getElementById('activeGoodsGrid');
+      const completedGrid = document.getElementById('completedGoodsGrid');
+      const search = document.getElementById('goodsSearch').value.toLowerCase();
+
+      activeGrid.innerHTML = '';
+      completedGrid.innerHTML = '';
+
+      let typeCount = appData.goods.length;
+      let totalQty = appData.goods.reduce((acc, g) => acc + (Number(g.quantity) || 1), 0);
+      let cardQty = appData.goods.filter(g => g.category === 'チェキ・トレカ').reduce((acc, g) => acc + (Number(g.quantity) || 1), 0);
+
+      document.getElementById('goodsTypeCount').textContent = `${typeCount} 種類`;
+      document.getElementById('goodsTotalQty').textContent = `${totalQty} 個/枚`;
+      document.getElementById('goodsCardQty').textContent = `${cardQty} 枚`;
+
+      let filtered = appData.goods.filter(g => {
+        const matchSearch = g.name.toLowerCase().includes(search) || (g.partner && g.partner.toLowerCase().includes(search));
+        if (currentGoodsFilter === 'CARDS') return matchSearch && g.category === 'チェキ・トレカ';
+        if (currentGoodsFilter === 'ACTIVE') return matchSearch && g.status !== '所持中・保管済み';
+        if (currentGoodsFilter === 'COMPLETED') return matchSearch && g.status === '所持中・保管済み';
+        return matchSearch;
+      });
+
+      let completedCount = 0;
+
+      filtered.forEach(item => {
+        const isCompleted = item.status === '所持中・保管済み';
+        if (isCompleted) completedCount++;
+
+        const isChecked = selectedGoodsIds.has(item.id);
+        const cardHtml = `
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-3.5 space-y-2 relative group hover:border-mono-600 transition">
+            ${isBatchSelectMode ? `
+              <input type="checkbox" onchange="toggleSelectGoods('${item.id}', this.checked)" ${isChecked ? 'checked' : ''} class="absolute top-3 right-3 w-5 h-5 accent-white z-10 cursor-pointer">
+            ` : ''}
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[9px] font-mono px-2 py-0.5 rounded-md bg-black border border-mono-800 text-mono-400">${item.category}</span>
+                <h4 class="text-sm font-semibold text-white mt-1.5">${item.name}</h4>
+              </div>
+              <span class="font-mono text-xs text-white font-bold bg-mono-800 px-2 py-0.5 rounded-lg">${item.quantity} 個/枚</span>
+            </div>
+            ${item.partner ? `<p class="text-xs text-mono-400">お相手: <span class="text-white">${item.partner}</span></p>` : ''}
+            <div class="flex justify-between items-center pt-2 border-t border-mono-800 text-[11px]">
+              <span class="text-mono-400 font-mono">${item.status}</span>
+              ${!isBatchSelectMode ? `
+                <div class="flex gap-2">
+                  <button onclick="editGoods('${item.id}')" class="text-mono-400 hover:text-white">編集</button>
+                  <button onclick="deleteGoods('${item.id}')" class="text-red-400 hover:text-red-300">削除</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+
+        if (isCompleted) {
+          completedGrid.innerHTML += cardHtml;
+        } else {
+          activeGrid.innerHTML += cardHtml;
+        }
+      });
+
+      document.getElementById('completedCountBadge').textContent = `${completedCount}件`;
+      if (activeGrid.children.length === 0) activeGrid.innerHTML = `<p class="text-xs text-mono-500 col-span-full">進行中のお取引・未受取アイテムはありません。</p>`;
+      if (completedGrid.children.length === 0) completedGrid.innerHTML = `<p class="text-xs text-mono-500 col-span-full">保管・完了済みのアイテムはありません。</p>`;
+    }
+
+    function setGoodsFilterTab(filter) {
+      currentGoodsFilter = filter;
+      ['All', 'Cards', 'Active', 'Completed'].forEach(f => {
+        const btn = document.getElementById('filterBtn' + f);
+        if (f.toUpperCase() === filter) {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-mono-800 transition shrink-0";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-xs font-medium text-mono-400 hover:text-white transition shrink-0";
+        }
+      });
+      renderGoods();
+    }
+
+    function toggleCompletedAccordion() {
+      const container = document.getElementById('completedGoodsContainer');
+      const icon = document.getElementById('accordionIcon');
+      container.classList.toggle('hidden');
+      icon.classList.toggle('rotate-180');
+    }
+
+    function saveGoodsItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('goodsEditId').value || 'goods_' + Date.now();
+      const item = {
+        id,
+        name: document.getElementById('goodsName').value,
+        category: document.getElementById('goodsCategory').value,
+        quantity: document.getElementById('goodsQuantity').value,
+        status: document.getElementById('goodsTradeStatus').value,
+        partner: document.getElementById('goodsPartner').value
+      };
+
+      const idx = appData.goods.findIndex(g => g.id === id);
+      if (idx >= 0) appData.goods[idx] = item;
+      else appData.goods.push(item);
+
+      saveData();
+      renderGoods();
+      renderDashboard();
+      closeModal('goodsModal');
+    }
+
+    function editGoods(id) {
+      const item = appData.goods.find(g => g.id === id);
+      if (!item) return;
+      document.getElementById('goodsEditId').value = item.id;
+      document.getElementById('goodsName').value = item.name;
+      document.getElementById('goodsCategory').value = item.category;
+      document.getElementById('goodsQuantity').value = item.quantity;
+      document.getElementById('goodsTradeStatus').value = item.status;
+      document.getElementById('goodsPartner').value = item.partner || '';
+      document.getElementById('goodsModalTitle').textContent = "グッズ・お取引を編集";
+      openModal('goodsModal');
+    }
+
+    function deleteGoods(id) {
+      appData.goods = appData.goods.filter(g => g.id !== id);
+      saveData();
+      renderGoods();
+      renderDashboard();
+    }
+
+    // --- 一括削除処理 ---
+    function toggleBatchSelectMode() {
+      isBatchSelectMode = !isBatchSelectMode;
+      selectedGoodsIds.clear();
+      document.getElementById('batchControlBar').classList.toggle('hidden', !isBatchSelectMode);
+      updateSelectedCountBadge();
+      renderGoods();
+    }
+
+    function toggleSelectGoods(id, checked) {
+      if (checked) selectedGoodsIds.add(id);
+      else selectedGoodsIds.delete(id);
+      updateSelectedCountBadge();
+    }
+
+    function toggleSelectAllGoods(checked) {
+      if (checked) {
+        appData.goods.forEach(g => selectedGoodsIds.add(g.id));
+      } else {
+        selectedGoodsIds.clear();
+      }
+      updateSelectedCountBadge();
+      renderGoods();
+    }
+
+    function updateSelectedCountBadge() {
+      document.getElementById('selectedCountBadge').textContent = `(${selectedGoodsIds.size}件選択中)`;
+    }
+
+    function executeBatchDelete() {
+      if (selectedGoodsIds.size === 0) return;
+      appData.goods = appData.goods.filter(g => !selectedGoodsIds.has(g.id));
+      saveData();
+      toggleBatchSelectMode();
+      renderDashboard();
+    }
+
+    // --- 回収絵柄表 (Target Collection Board) ---
+    function renderTargetBoard() {
+      const grid = document.getElementById('targetBoardGrid');
+      grid.innerHTML = '';
+      document.getElementById('targetBoardBadge').textContent = appData.targetBoard.length;
+
+      if (appData.targetBoard.length === 0) {
+        grid.innerHTML = `<p class="text-xs text-mono-500 col-span-full py-8 text-center">回収絵柄目標がまだ登録されていません。「+ 回収絵柄を追加」ボタンから登録してください。</p>`;
+        return;
+      }
+
+      appData.targetBoard.forEach(item => {
+        const goal = Number(item.goal) || 1;
+        const current = Number(item.current) || 0;
+        const pct = Math.min(100, Math.round((current / goal) * 100));
+
+        grid.innerHTML += `
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-3 flex flex-col justify-between space-y-2 relative group hover:border-mono-600 transition">
+            <div class="aspect-square bg-black rounded-xl overflow-hidden border border-mono-800 flex items-center justify-center relative">
+              ${item.photo ? `<img src="${item.photo}" class="w-full h-full object-cover">` : `<i data-lucide="image" class="w-8 h-8 text-mono-700"></i>`}
+              <span class="absolute top-1.5 right-1.5 text-[9px] font-mono px-1.5 py-0.5 rounded bg-black/80 border border-mono-700 text-white font-bold">${pct}%</span>
+            </div>
+            <div>
+              <h4 class="text-xs font-semibold text-white truncate">${item.title}</h4>
+              <div class="flex justify-between items-center text-[10px] text-mono-400 font-mono mt-1">
+                <span>所持: <strong class="text-white">${current}</strong> / ${goal}</span>
+              </div>
+              <div class="w-full bg-mono-800 rounded-full h-1 mt-1 overflow-hidden">
+                <div class="bg-white h-1 rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1 border-t border-mono-800">
+              <div class="flex items-center gap-1">
+                <button onclick="updateTargetQty('${item.id}', -1)" class="w-6 h-6 rounded-md bg-mono-800 text-white text-xs font-bold hover:bg-mono-700 flex items-center justify-center">-</button>
+                <button onclick="updateTargetQty('${item.id}', 1)" class="w-6 h-6 rounded-md bg-white text-black text-xs font-bold hover:bg-mono-200 flex items-center justify-center">+</button>
+              </div>
+              <button onclick="deleteTargetBoardItem('${item.id}')" class="text-[10px] text-red-400 hover:underline">削除</button>
+            </div>
+          </div>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    function handleTargetImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        document.getElementById('targetPhotoBase64').value = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveTargetBoardItem(e) {
+      e.preventDefault();
+      const id = 'target_' + Date.now();
+      const item = {
+        id,
+        title: document.getElementById('targetTitle').value,
+        goal: Number(document.getElementById('targetGoal').value),
+        current: Number(document.getElementById('targetCurrent').value),
+        photo: document.getElementById('targetPhotoBase64').value
+      };
+      appData.targetBoard.push(item);
+      saveData();
+      renderTargetBoard();
+      closeModal('targetBoardModal');
+      document.getElementById('targetPhotoBase64').value = '';
+    }
+
+    function updateTargetQty(id, delta) {
+      const item = appData.targetBoard.find(t => t.id === id);
+      if (!item) return;
+      item.current = Math.max(0, (Number(item.current) || 0) + delta);
+      saveData();
+      renderTargetBoard();
+    }
+
+    function deleteTargetBoardItem(id) {
+      appData.targetBoard = appData.targetBoard.filter(t => t.id !== id);
+      saveData();
+      renderTargetBoard();
+    }
+
+    // --- 3. 現場・カレンダー ＆ チケット rendering ---
+    function renderSchedule() {
+      const container = document.getElementById('scheduleList');
+      const summary = document.getElementById('ticketSummary');
+      container.innerHTML = '';
+      summary.innerHTML = '';
+
+      if (appData.schedule.length === 0) {
+        container.innerHTML = `<p class="text-xs text-mono-500">現場やイベントの予定はまだありません。</p>`;
+        summary.innerHTML = `<p class="text-xs text-mono-500">チケット登録情報がありません。</p>`;
+        return;
+      }
+
+      appData.schedule.sort((a,b) => new Date(a.date) - new Date(b.date)).forEach(item => {
+        container.innerHTML += `
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 space-y-2 hover:border-mono-600 transition">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[10px] font-mono text-mono-400 border border-mono-800 px-2 py-0.5 rounded-md bg-black">${item.date}</span>
+                <h4 class="text-base font-semibold text-white mt-1">${item.title}</h4>
+              </div>
+              <button onclick="deleteSchedule('${item.id}')" class="text-xs text-red-400 hover:text-red-300">削除</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs text-mono-300 pt-1">
+              <div>会場: <span class="text-white">${item.venue || '未定'}</span></div>
+              <div>時間: <span class="text-white">${item.time || '未定'}</span></div>
+              <div>座席: <span class="text-white">${item.seat || '未定'}</span></div>
+              <div>同行者: <span class="text-white">${item.companion || 'なし'}</span></div>
+            </div>
+            <div class="pt-2 border-t border-mono-800 text-[11px] text-mono-400 flex justify-between">
+              <span>チケット: <strong class="text-white">${item.ticketStatus}</strong></span>
+            </div>
+          </div>
+        `;
+
+        summary.innerHTML += `
+          <div class="p-2.5 bg-black border border-mono-thin rounded-xl flex justify-between items-center">
+            <span class="truncate max-w-[150px] font-medium text-white">${item.title}</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-mono-800 text-mono-300">${item.ticketStatus}</span>
+          </div>
+        `;
+      });
+    }
+
+    function saveScheduleItem(e) {
+      e.preventDefault();
+      const id = 'sch_' + Date.now();
+      const item = {
+        id,
+        title: document.getElementById('schTitle').value,
+        date: document.getElementById('schDate').value,
+        venue: document.getElementById('schVenue').value,
+        time: document.getElementById('schTime').value,
+        seat: document.getElementById('schSeat').value,
+        ticketStatus: document.getElementById('schTicketStatus').value,
+        companion: document.getElementById('schCompanion').value
+      };
+      appData.schedule.push(item);
+      saveData();
+      renderSchedule();
+      renderCalendar();
+      renderDashboard();
+      closeModal('scheduleModal');
+    }
+
+    function deleteSchedule(id) {
+      appData.schedule = appData.schedule.filter(s => s.id !== id);
+      saveData();
+      renderSchedule();
+      renderCalendar();
+      renderDashboard();
+    }
+
+    // --- 月間カレンダー描画 ---
+    function renderCalendar() {
+      const year = calendarCurrentDate.getFullYear();
+      const month = calendarCurrentDate.getMonth();
+      document.getElementById('calendarMonthTitle').textContent = `${year}年 ${month + 1}月`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById('oshiCalendarGrid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.innerHTML += `<div class="h-16 bg-black/40 border border-mono-900 rounded-lg"></div>`;
+      }
+
+      for (let date = 1; date <= lastDate; date++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+        const hasEvents = appData.schedule.filter(s => s.date === dateStr);
+        const isToday = new Date().toISOString().split('T')[0] === dateStr;
+
+        grid.innerHTML += `
+          <div class="h-16 p-1 bg-mono-900 border ${isToday ? 'border-white' : 'border-mono-800'} rounded-lg flex flex-col justify-between overflow-hidden">
+            <span class="text-[10px] font-mono ${isToday ? 'text-white font-bold' : 'text-mono-400'}">${date}</span>
+            <div class="space-y-0.5">
+              ${hasEvents.map(e => `<div class="text-[8px] bg-white text-black font-semibold truncate px-1 rounded">${e.title}</div>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function changeCalendarMonth(delta) {
+      if (delta === 0) calendarCurrentDate = new Date();
+      else calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    // --- 4. 遠征＆Googleマップ ---
+    let currentMapFilter = 'ALL';
+    function renderMapSpots() {
+      const grid = document.getElementById('placeListGrid');
+      const count = document.getElementById('spotCountLabel');
+      if (!grid) return;
+      const filtered = currentMapFilter === 'ALL' ? appData.mapSpots : appData.mapSpots.filter(s => s.category === currentMapFilter);
+      if (count) count.textContent = `${filtered.length}件のスポット`;
+      grid.innerHTML = '';
+      if (!filtered.length) { grid.innerHTML = '<p class="text-xs text-mono-500 col-span-full py-6 text-center">登録されているスポットはありません。</p>'; return; }
+      filtered.forEach(spot => {
+        const card = document.createElement('article');
+        card.className = 'bg-mono-900 border border-mono-thin rounded-2xl p-3.5 space-y-2 hover:border-mono-600 transition';
+        card.innerHTML = `<div class="flex justify-between items-start gap-2"><span class="text-[9px] font-mono px-2 py-0.5 rounded bg-black border border-mono-800 text-mono-300">${escapeHtml(spot.category || 'ライブ会場')}</span><button type="button" class="text-xs text-red-400 hover:underline">削除</button></div><h4 class="text-sm font-semibold text-white">${escapeHtml(spot.title || '')}</h4><p class="text-xs text-mono-400">${escapeHtml(spot.address || '')}</p>${spot.note ? `<p class="text-[11px] text-mono-300 bg-black p-2 rounded-xl border border-mono-800">${escapeHtml(spot.note)}</p>` : ''}<button type="button" class="w-full py-1.5 bg-mono-800 hover:bg-mono-700 text-mono-200 text-xs font-semibold rounded-xl transition">マップに表示</button>`;
+        card.querySelector('button:first-of-type').addEventListener('click', () => deleteMapSpot(spot.id));
+        card.querySelector('button:last-of-type').addEventListener('click', () => loadGoogleMapIframe(spot.address, spot.title));
+        grid.appendChild(card);
+      });
+    }
+    function filterMapCategory(cat) {
+      currentMapFilter = cat;
+      const ids = { ALL:'mapFilterALL', 'ライブ会場':'mapFilterVenue', '予約済みホテル':'mapFilterHotel', '行きたいカフェ・食事':'mapFilterCafe', '聖地・観光':'mapFilterHoly' };
+      Object.entries(ids).forEach(([key,id]) => {
+        const btn = document.getElementById(id);
+        if (btn) btn.className = key === cat ? 'px-3 py-1.5 rounded-lg font-medium shrink-0 bg-white text-black' : 'px-3 py-1.5 rounded-lg font-medium text-mono-400 shrink-0 hover:text-white';
+      });
+      renderMapSpots();
+    }
+    function loadGoogleMapIframe(query, title) {
+      const heading = document.getElementById('activeMapTitle'), container = document.getElementById('googleMapIframeContainer');
+      if (!container || !query) return;
+      if (heading) heading.textContent = `表示中：${title || query}`;
+      const frame = document.createElement('iframe');
+      frame.className = 'w-full h-full border-0'; frame.loading = 'lazy'; frame.allowFullscreen = true;
+      frame.referrerPolicy = 'no-referrer-when-downgrade';
+      frame.src = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&output=embed`;
+      frame.title = `${title || query} のGoogleマップ`; container.replaceChildren(frame);
+    }
+    function saveMapSpot(e) {
+      e.preventDefault();
+      const id = document.getElementById('mapEditId').value || 'map_' + Date.now();
+      const item = { id, title:document.getElementById('mapTitle').value.trim(), category:document.getElementById('mapCategory').value, address:document.getElementById('mapAddress').value.trim(), note:document.getElementById('mapNote').value.trim() };
+      if (!item.title || !item.address) return;
+      const index = appData.mapSpots.findIndex(m => String(m.id) === String(id));
+      if (index >= 0) appData.mapSpots[index] = item; else appData.mapSpots.unshift(item);
+      saveData(); renderMapSpots(); loadGoogleMapIframe(item.address,item.title);
+      document.getElementById('mapTitle').value = ''; document.getElementById('mapAddress').value = ''; document.getElementById('mapNote').value = ''; document.getElementById('mapEditId').value = '';
+      closeModal('mapModal');
+    }
+    function deleteMapSpot(id) {
+      appData.mapSpots = appData.mapSpots.filter(m => String(m.id) !== String(id));
+      saveData(); renderMapSpots();
+      const heading = document.getElementById('activeMapTitle'), container = document.getElementById('googleMapIframeContainer');
+      if (heading) heading.textContent = 'スポットを選択するとGoogleマップが表示されます';
+      if (container) container.innerHTML = '<p class="text-xs text-mono-500 text-center p-6">下のスポット一覧から選択してください。</p>';
+    }
+
+    function addNewCategoryPrompt() {
+      const value = prompt('追加するカテゴリー名を入力してください。');
+      if (!value || !value.trim()) return;
+      const name = value.trim();
+      const select = document.getElementById('expCategory');
+      if ([...select.options].some(option => option.value === name)) {
+        select.value = name;
+        return;
+      }
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      select.add(option);
+      select.value = name;
+      appData.profile.expenseCategories = appData.profile.expenseCategories || [];
+      if (!appData.profile.expenseCategories.includes(name)) appData.profile.expenseCategories.push(name);
+      saveData();
+    }
+
+    // --- 5. 家計簿 ＆ 推し貯金 ---
+    function renderFinance() {
+      const categorySelect = document.getElementById('expCategory');
+      (appData.profile.expenseCategories || []).forEach(name => {
+        if (![...categorySelect.options].some(option => option.value === name)) {
+          const option = document.createElement('option');
+          option.value = name; option.textContent = name; categorySelect.add(option);
+        }
+      });
+      const totalSavings = appData.savings.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+      const totalExpenses = appData.expenses.reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+      const now = new Date(), monthKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      const monthlyExpenses = appData.expenses.filter(x=>String(x.date||'').startsWith(monthKey)).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+      const budget = Math.max(0,Number(appData.profile.monthlyBudget)||50000), pct = budget ? Math.min(100,Math.round(monthlyExpenses/budget*100)) : 0;
+      document.getElementById('monthlyExpenseText').textContent = `¥${monthlyExpenses.toLocaleString('ja-JP')}`;
+      document.getElementById('monthlyBudgetText').textContent = `¥${budget.toLocaleString('ja-JP')}`;
+      document.getElementById('monthlyBudgetBar').style.width = `${pct}%`;
+      document.getElementById('savingsTotalHeader').textContent = `現在: ¥${totalSavings.toLocaleString('ja-JP')}`;
+      document.getElementById('expenseTotalHeader').textContent = `累計: ¥${totalExpenses.toLocaleString('ja-JP')}`;
+      const savings = document.getElementById('savingsHistory'); savings.innerHTML = '';
+      if (!appData.savings.length) savings.innerHTML = '<p class="text-xs text-mono-500">貯金記録はまだありません。</p>';
+      appData.savings.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).forEach(x=>{
+        const row=document.createElement('div'); row.className='flex justify-between gap-3 items-center bg-black border border-mono-thin rounded-xl p-2.5 text-xs';
+        const reason=document.createElement('span'); reason.className='text-mono-300'; reason.textContent=x.reason;
+        const amount=document.createElement('strong'); amount.className='text-white font-mono shrink-0'; amount.textContent=`+¥${Number(x.amount).toLocaleString('ja-JP')}`; row.append(reason,amount); savings.appendChild(row);
+      });
+      const expenses=document.getElementById('expenseHistory'); expenses.innerHTML='';
+      if (!appData.expenses.length) expenses.innerHTML='<p class="text-xs text-mono-500">支出記録はまだありません。</p>';
+      appData.expenses.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).forEach(x=>{
+        const row=document.createElement('div'); row.className='flex justify-between gap-3 items-center bg-black border border-mono-thin rounded-xl p-2.5 text-xs';
+        const left=document.createElement('div'); left.className='min-w-0';
+        const title=document.createElement('p'); title.className='text-mono-200 truncate'; title.textContent=x.title;
+        const meta=document.createElement('p'); meta.className='text-[10px] text-mono-500'; meta.textContent=`${x.date} ・ ${x.category}`; left.append(title,meta);
+        const amount=document.createElement('strong'); amount.className='text-white font-mono shrink-0'; amount.textContent=`-¥${Number(x.amount).toLocaleString('ja-JP')}`; row.append(left,amount); expenses.appendChild(row);
+      });
+    }
+    function addSavings(e) {
+      e.preventDefault(); const reason=document.getElementById('savReason').value.trim(), amount=Number(document.getElementById('savAmount').value);
+      if (!reason || !Number.isFinite(amount) || amount<=0) { alert('理由と1円以上の金額を入力してください。'); return; }
+      appData.savings.unshift({id:'sav_'+Date.now(),reason,amount,createdAt:new Date().toISOString()});
+      saveData(); renderFinance(); renderDashboard(); document.getElementById('savingsForm').reset();
+    }
+    function addExpense(e) {
+      e.preventDefault(); const title=document.getElementById('expTitle').value.trim(), amount=Number(document.getElementById('expAmount').value);
+      if (!title || !Number.isFinite(amount) || amount<=0) { alert('内容と1円以上の金額を入力してください。'); return; }
+      appData.expenses.unshift({id:'exp_'+Date.now(),title,category:document.getElementById('expCategory').value,amount,date:new Date().toISOString().slice(0,10),createdAt:new Date().toISOString()});
+      saveData(); renderFinance(); document.getElementById('expenseForm').reset();
+    }
+
+    // --- 6. 1日日記 ＆ 思い出アルバム rendering ---
+    function renderJournal() {
+      const container = document.getElementById('journalHistoryList');
+      container.innerHTML = '';
+
+      if (appData.journals.length === 0) {
+        container.innerHTML = `<p class="text-xs text-mono-500">日記の記録はまだありません。</p>`;
+        return;
+      }
+
+      appData.journals.forEach(j => {
+        container.innerHTML += `
+          <div class="bg-mono-900 border border-mono-thin rounded-2xl p-4 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="font-mono text-mono-400">${j.date}</span>
+              <span class="font-semibold text-white">${j.mood}</span>
+            </div>
+            <p class="text-xs text-mono-200 leading-relaxed whitespace-pre-wrap">${j.content}</p>
+            ${j.photo ? `<img src="${j.photo}" class="w-32 h-32 object-cover rounded-xl border border-mono-700 mt-2">` : ''}
+            <div class="pt-2 border-t border-mono-800 flex justify-end">
+              <button onclick="deleteJournal('${j.id}')" class="text-xs text-red-400 hover:underline">削除</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function renderMemoryGallery() {
+      const grid = document.getElementById('memoryAlbumGrid');
+      grid.innerHTML = '';
+
+      const photos = appData.journals.filter(j => j.photo);
+      if (photos.length === 0) {
+        grid.innerHTML = `<p class="text-xs text-mono-500 col-span-full py-8 text-center">日記に投稿された写真がありません。日記投稿時に写真を添付するとアルバムに自動収集されます。</p>`;
+        return;
+      }
+
+      photos.forEach(p => {
+        grid.innerHTML += `
+          <div class="aspect-square bg-black rounded-2xl border border-mono-thin overflow-hidden relative group hover:border-white transition">
+            <img src="${p.photo}" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition p-2 flex flex-col justify-end text-[10px] text-white">
+              <span class="font-mono">${p.date}</span>
+              <span class="truncate">${p.content}</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function handleJournalImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        document.getElementById('journalPhotoBase64').value = evt.target.result;
+        document.getElementById('journalPhotoPreview').src = evt.target.result;
+        document.getElementById('journalPhotoPreviewContainer').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveJournal(e) {
+      e.preventDefault();
+      const item = {
+        id: 'journal_' + Date.now(),
+        date: new Date().toISOString().split('T')[0],
+        mood: document.getElementById('journalMood').value,
+        content: document.getElementById('journalContent').value,
+        photo: document.getElementById('journalPhotoBase64').value
+      };
+      appData.journals.unshift(item);
+      saveData();
+      renderJournal();
+      renderMemoryGallery();
+      renderDashboard();
+      document.getElementById('journalContent').value = '';
+      document.getElementById('journalPhotoBase64').value = '';
+      document.getElementById('journalPhotoPreviewContainer').classList.add('hidden');
+    }
+
+    function deleteJournal(id) {
+      appData.journals = appData.journals.filter(j => j.id !== id);
+      saveData();
+      renderJournal();
+      renderMemoryGallery();
+      renderDashboard();
+    }
+
+    // --- ぬい活ノート ---
+    function renderPlushHub() {
+      const renderList = (id, items, empty, template) => {
+        const el = document.getElementById(id); if (!el) return;
+        el.innerHTML = items.length ? items.map(template).join('') : `<p class="text-[11px] text-mono-500 py-3">${empty}</p>`;
+      };
+      renderList('plushProfileList', appData.plushProfiles, 'まだプロフィールがありません。上のフォームから登録できます。', x => `<article class="rounded-xl border border-mono-800 bg-black p-3 space-y-1"><div class="flex justify-between gap-2"><strong class="text-sm">${escapeHtml(x.name)}</strong><button onclick="deletePlushItem('plushProfiles','${x.id}')" class="text-[10px] text-red-400">削除</button></div><p class="text-[10px] text-mono-400">${escapeHtml(x.character || '作品未設定')} ・ ${escapeHtml(x.size || 'サイズ未設定')}${x.height ? ` ・ ${x.height}cm` : ''}</p><p class="text-[10px] text-mono-300">お迎え日：${escapeHtml(x.adopted || '未登録')}</p><p class="text-[10px] text-mono-300">${escapeHtml(x.personality || '')}</p>${x.care ? `<p class="text-[10px] text-mono-400 border-t border-mono-800 pt-1">お手入れ：${escapeHtml(x.care)}</p>` : ''}</article>`);
+      renderList('plushClosetList', appData.plushCloset, '登録されたアイテムはありません。', x => `<div class="flex justify-between items-center gap-2 rounded-xl border border-mono-800 bg-black p-3"><div><strong class="text-xs">${escapeHtml(x.name)}</strong><p class="text-[10px] text-mono-400">${escapeHtml(x.type)} ・ ${escapeHtml(x.size)}</p></div><button onclick="deletePlushItem('plushCloset','${x.id}')" class="text-[10px] text-red-400">削除</button></div>`);
+      renderList('plushOutingList', appData.plushOutings, 'お出かけ記録はまだありません。', x => `<article class="rounded-xl border border-mono-800 bg-black p-3"><div class="flex justify-between gap-2"><strong class="text-xs">${escapeHtml(x.place)}</strong><button onclick="deletePlushItem('plushOutings','${x.id}')" class="text-[10px] text-red-400">削除</button></div><p class="text-[10px] text-mono-400">${escapeHtml(x.date || '日付未設定')} ・ ${escapeHtml(x.with || 'ぬい未設定')}</p><p class="text-[10px] text-mono-300 mt-1">${escapeHtml(x.memo || '')}</p><button onclick="sendOutingToMap('${x.id}')" class="mt-2 text-[10px] text-white underline">遠征マップにも登録</button></article>`);
+      renderList('plushMeetupList', appData.plushMeetups, '予定はまだありません。', x => `<div class="flex justify-between items-center gap-2 rounded-xl border border-mono-800 bg-black p-3"><div><strong class="text-xs">${escapeHtml(x.title)}</strong><p class="text-[10px] text-mono-400">${escapeHtml(x.date || '日付未設定')} ・ ${escapeHtml(x.memo || '')}</p></div><button onclick="deletePlushItem('plushMeetups','${x.id}')" class="text-[10px] text-red-400">削除</button></div>`);
+      renderList('plushRecipeList', appData.plushRecipes, 'DIYアイデアはまだありません。', x => `<article class="rounded-xl border border-mono-800 bg-black p-3"><div class="flex justify-between gap-2"><strong class="text-xs">${escapeHtml(x.title)}</strong><button onclick="deletePlushItem('plushRecipes','${x.id}')" class="text-[10px] text-red-400">削除</button></div><p class="text-[10px] text-mono-400">予算：${x.budget ? '¥'+Number(x.budget).toLocaleString('ja-JP') : '未設定'}</p><p class="text-[10px] text-mono-300 mt-1 whitespace-pre-wrap">${escapeHtml(x.materials || '')}</p></article>`);
+    }
+    function addPlushProfile(e) {
+      e.preventDefault(); const name=document.getElementById('plushName').value.trim(); if(!name)return;
+      appData.plushProfiles.unshift({id:'pp_'+Date.now(),name,character:document.getElementById('plushCharacter').value.trim(),size:document.getElementById('plushSize').value,height:document.getElementById('plushHeight').value,adopted:document.getElementById('plushAdopted').value,personality:document.getElementById('plushPersonality').value.trim(),care:document.getElementById('plushCare').value.trim()});
+      saveData(); e.target.reset(); renderPlushHub();
+    }
+    function addPlushCloset(e) {
+      e.preventDefault(); const name=document.getElementById('closetName').value.trim(); if(!name)return;
+      appData.plushCloset.unshift({id:'pc_'+Date.now(),name,type:document.getElementById('closetType').value,size:document.getElementById('closetSize').value});
+      saveData(); e.target.reset(); renderPlushHub();
+    }
+    function addPlushOuting(e) {
+      e.preventDefault(); const place=document.getElementById('outingPlace').value.trim(); if(!place)return;
+      const date=document.getElementById('outingDate').value || new Date().toISOString().slice(0,10);
+      appData.plushOutings.unshift({id:'po_'+Date.now(),place,date,with:document.getElementById('outingWith').value.trim(),memo:document.getElementById('outingMemo').value.trim()});
+      saveData(); e.target.reset(); renderPlushHub();
+    }
+    function sendOutingToMap(id) {
+      const outing = appData.plushOutings.find(x => String(x.id) === String(id));
+      if (!outing) return;
+      const exists = appData.mapSpots.some(x => x.title === outing.place && x.category === 'ぬい活スポット');
+      if (!exists) appData.mapSpots.unshift({id:'map_plush_'+Date.now(), title:outing.place, category:'ぬい活スポット', address:outing.place, note:`ぬい活ログ（${outing.date || '日付未設定'}） ${outing.memo || ''}`.trim()});
+      saveData(); renderMapSpots(); switchTab('map');
+    }
+    function addPlushMeetup(e) {
+      e.preventDefault(); const title=document.getElementById('meetupTitle').value.trim(); if(!title)return;
+      appData.plushMeetups.unshift({id:'pm_'+Date.now(),title,date:document.getElementById('meetupDate').value,memo:document.getElementById('meetupMemo').value.trim()});
+      saveData(); e.target.reset(); renderPlushHub();
+    }
+    function addPlushRecipe(e) {
+      e.preventDefault(); const title=document.getElementById('recipeTitle').value.trim(); if(!title)return;
+      appData.plushRecipes.unshift({id:'pr_'+Date.now(),title,budget:document.getElementById('recipeBudget').value,materials:document.getElementById('recipeMaterials').value.trim()});
+      saveData(); e.target.reset(); renderPlushHub();
+    }
+    function deletePlushItem(collection,id) {
+      if(!['plushProfiles','plushCloset','plushOutings','plushMeetups','plushRecipes'].includes(collection))return;
+      appData[collection]=appData[collection].filter(x=>String(x.id)!==String(id)); saveData(); renderPlushHub();
+    }
+    let plushPhotoImage = null;
+    function loadPlushPhoto(e) {
+      const file=e.target.files && e.target.files[0]; if(!file)return;
+      if(!file.type.startsWith('image/')) { alert('画像ファイルを選択してください。'); return; }
+      const reader=new FileReader(); reader.onload=ev=>{ const img=new Image(); img.onload=()=>{plushPhotoImage=img;drawPlushPhoto();}; img.src=ev.target.result; }; reader.readAsDataURL(file);
+    }
+    function drawPlushPhoto() {
+      const canvas=document.getElementById('plushPhotoCanvas'); if(!canvas)return;
+      const ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height;
+      ctx.fillStyle='#09090b';ctx.fillRect(0,0,w,h);
+      if(plushPhotoImage){const scale=Math.max(w/plushPhotoImage.width,h/plushPhotoImage.height), sw=w/scale, sh=h/scale, sx=(plushPhotoImage.width-sw)/2, sy=(plushPhotoImage.height-sh)/2;ctx.drawImage(plushPhotoImage,sx,sy,sw,sh,0,0,w,h);}
+      else {ctx.fillStyle='#71717a';ctx.font='28px sans-serif';ctx.textAlign='center';ctx.fillText('写真を選択するとプレビューされます',w/2,h/2);}
+      ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(0,h-210,w,210);ctx.strokeStyle='#ffffff';ctx.lineWidth=3;ctx.strokeRect(22,22,w-44,h-44);
+      ctx.textAlign='left';ctx.fillStyle='#ffffff';ctx.font='bold 54px sans-serif';ctx.fillText((document.getElementById('plushPhotoTitle')?.value||'').slice(0,24),55,h-125,w-110);
+      ctx.fillStyle='#e4e4e7';ctx.font='32px sans-serif';ctx.fillText((document.getElementById('plushPhotoCaption')?.value||'').slice(0,40),55,h-70,w-110);
+    }
+    function downloadPlushPhoto() {
+      if(!plushPhotoImage){alert('先に写真を選択してください。');return;}
+      const a=document.createElement('a');a.download='evor-nui-photo.png';a.href=document.getElementById('plushPhotoCanvas').toDataURL('image/png');a.click();
+    }
+
+    // --- 7. デザイン・うちわ＆トレカ Canvas生成 ---
+    function drawCanvas() {
+      const canvas = document.getElementById('designCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const text = document.getElementById('designText').value || '〇〇';
+      const subText = document.getElementById('designSubText').value || 'FOREVER OSHI';
+      const style = document.getElementById('designStyle').value;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (style === 'uchiwa') {
+        // うちわ形状
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.beginPath();
+        ctx.arc(200, 180, 150, 0, Math.PI * 2);
+        ctx.fillStyle = '#121215';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // 持ち手
+        ctx.fillStyle = '#27272a';
+        ctx.fillRect(185, 320, 30, 70);
+
+        // テキスト
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 36px "Shippori Mincho", serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 200, 180);
+
+        ctx.font = '12px "Inter", sans-serif';
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText(subText, 200, 210);
+      } else {
+        // トレカ形状
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(40, 30, 320, 340);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 28px "Shippori Mincho", serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, 200, 180);
+
+        ctx.font = '12px "Inter", sans-serif';
+        ctx.fillStyle = '#71717a';
+        ctx.fillText(subText, 200, 220);
+      }
+    }
+
+    function downloadCanvas() {
+      const canvas = document.getElementById('designCanvas');
+      const link = document.createElement('a');
+      link.download = 'evor-oshi-design.png';
+      link.href = canvas.toDataURL();
+      link.click();
+    }
+
+    // 記念日保存
+    function saveAnniversary(e) {
+      e.preventDefault();
+      const item = {
+        id: 'anni_' + Date.now(),
+        title: document.getElementById('anniTitle').value,
+        date: document.getElementById('anniDate').value
+      };
+      appData.anniversaries.push(item);
+      saveData();
+      renderDashboard();
+      closeModal('anniversaryModal');
+    }
+
+    // --- モーダル制御汎用関数 ---
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openInitialModal() {
+      const prof = appData.profile;
+      document.getElementById('setOshiName').value = prof.oshiName || '';
+      document.getElementById('setStartDate').value = prof.startDate || '';
+      document.getElementById('setOshiMemo').value = prof.oshiMemo || '';
+      document.getElementById('setSavingsTarget').value = prof.savingsTarget || 100000;
+      document.getElementById('setMonthlyBudget').value = prof.monthlyBudget || 50000;
+
+      document.getElementById('linkOfficial').value = prof.links?.official || '';
+      document.getElementById('linkShop').value = prof.links?.shop || '';
+      document.getElementById('linkYoutube').value = prof.links?.youtube || '';
+      document.getElementById('linkTwitter').value = prof.links?.twitter || '';
+      document.getElementById('linkInstagram').value = prof.links?.instagram || '';
+
+      if (prof.customLinks && prof.customLinks[0]) {
+        document.getElementById('customLinkTitle1').value = prof.customLinks[0].title || '';
+        document.getElementById('customLinkUrl1').value = prof.customLinks[0].url || '';
+      }
+      if (prof.customLinks && prof.customLinks[1]) {
+        document.getElementById('customLinkTitle2').value = prof.customLinks[1].title || '';
+        document.getElementById('customLinkUrl2').value = prof.customLinks[1].url || '';
+      }
+      openModal('initialModal');
+    }
+    function openGoodsModal() {
+      document.getElementById('goodsEditId').value = '';
+      document.getElementById('goodsName').value = '';
+      document.getElementById('goodsQuantity').value = 1;
+      document.getElementById('goodsPartner').value = '';
+      document.getElementById('goodsModalTitle').textContent = "グッズ・お取引登録";
+      openModal('goodsModal');
+    }
+    function openTargetBoardModal() { openModal('targetBoardModal'); }
+    function openScheduleModal() { openModal('scheduleModal'); }
+    function openMapModal() {
+      document.getElementById('mapEditId').value = '';
+      document.getElementById('mapTitle').value = '';
+      document.getElementById('mapAddress').value = '';
+      document.getElementById('mapNote').value = '';
+      openModal('mapModal');
+    }
+    function openAnniversaryModal() { openModal('anniversaryModal'); }
+    function openGuideModal() { openModal('guideModal'); }
+  </script>
+</body>
+</html>
